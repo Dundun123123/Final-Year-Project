@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Courses | Knowledge Island</title>
+  <link rel="stylesheet" href="/static/courses.css">
+  <script defer src="/static/courses.js"></script>
+</head>
+<body>
+  <header class="course-top">
+    <a class="course-brand" href="/courses">Knowledge Island</a>
+    <nav aria-label="Main navigation">
+      <a href="/courses" aria-current="page">Courses</a>
+      <a href="/groups">Groups &amp; credits</a>
+    </nav>
+    <details id="course-account" class="course-account">
+      <summary aria-label="Account menu"><span id="course-initial" aria-hidden="true">A</span><img id="course-avatar" width="36" height="36" alt="" hidden></summary>
+      <div class="account-menu">
+        <div id="course-identity" hidden>
+          <strong id="course-name"></strong>
+          <a href="/profile">View profile</a>
+          <button type="button" id="course-signout">Sign out</button>
+        </div>
+        <a href="/login" id="course-signin">Sign in</a>
+        <p id="account-error" role="alert" hidden></p>
+      </div>
+    </details>
+  </header>
+  <main>
+    <div class="course-heading">
+      <h1>My courses</h1>
+      <a class="import-button" href="/app?import=1">Import PDF</a>
+    </div>
+    <div class="course-tools">
+      <label class="course-search">Search courses or PDFs <input type="search" id="course-search" placeholder="Course name or file name"></label>
+      <label>Sort by <select id="course-sort"><option value="recent">Recently added</option><option value="name">Course name</option></select></label>
+      <div class="view-options" role="group" aria-label="Layout">
+        <button type="button" data-view="grid" aria-pressed="true">Grid</button>
+        <button type="button" data-view="list" aria-pressed="false">List</button>
+      </div>
+    </div>
+    <p id="courses-status" role="status">Loading courses…</p>
+    <button type="button" id="courses-retry" hidden>Try again</button>
+    <ul id="course-list" class="course-list" aria-label="Courses"></ul>
+  </main>
+</body>
+</html>

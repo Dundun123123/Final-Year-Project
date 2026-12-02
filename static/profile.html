@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile | Knowledge Island</title>
+  <link rel="stylesheet" href="/static/profile.css?v=account">
+  <script src="/static/profile.js?v=account" defer></script>
+</head>
+<body>
+  <nav class="profile-nav" aria-label="Workspace">
+    <a href="/app">Knowledge Island</a>
+    <a href="/app">Back to workspace</a>
+  </nav>
+  <main id="profile-page" aria-labelledby="profile-title">
+    <h1 id="profile-title">My profile</h1>
+    <p id="profile-status" role="status">Loading profile…</p>
+    <button type="button" id="profile-retry" hidden>Try again</button>
+    <section id="profile-sign-in" hidden>
+      <h2>Sign in to view your profile</h2>
+      <p>Your profile contains your account, credits, and course groups.</p>
+      <a href="/login?next=profile">Sign in</a>
+    </section>
+
+    <div id="profile-content" hidden>
+      <section class="identity-section" aria-label="Your profile">
+        <div class="profile-picture">
+          <span id="profile-initial" aria-hidden="true"></span>
+          <img id="profile-avatar" width="64" height="64" alt="" hidden>
+        </div>
+        <div class="identity-description">
+          <h2 id="profile-name"></h2>
+          <p class="profile-label">@<span id="profile-username"></span><span id="profile-joined"></span></p>
+          <p id="profile-bio"></p>
+        </div>
+        <button type="button" class="profile-save" id="profile-edit" aria-controls="profile-name-form" aria-expanded="false">Edit profile</button>
+      </section>
+
+      <form id="profile-name-form" hidden>
+        <div class="profile-field">
+          <label for="profile-display-name">Display name</label>
+          <input id="profile-display-name" name="display_name" maxlength="80" required>
+        </div>
+        <div class="profile-field">
+          <label for="profile-bio-input">Bio <small>Optional</small></label>
+          <textarea id="profile-bio-input" name="bio" rows="3" maxlength="240"></textarea>
+        </div>
+        <div class="profile-field">
+          <label for="profile-avatar-input">Profile photo</label>
+          <input type="file" id="profile-avatar-input" accept="image/png,image/jpeg,image/webp">
+          <button type="button" id="profile-avatar-remove" hidden>Remove current photo</button>
+          <p id="profile-avatar-note" class="profile-label"></p>
+        </div>
+        <div class="profile-actions">
+          <button class="profile-save">Save changes</button>
+          <button type="button" id="profile-cancel">Cancel</button>
+        </div>
+        <p id="profile-edit-status" role="alert"></p>
+      </form>
+      <p id="profile-save-status" role="status"></p>
+
+      <section class="profile-section">
+        <div class="profile-credit-heading">
+          <h2>Credits</h2>
+          <div class="profile-help-wrap">
+            <button type="button" id="credit-help-button" aria-label="How to earn credits" aria-controls="credit-help" aria-expanded="false">?</button>
+            <div class="profile-help" id="credit-help" hidden>
+              <p id="credit-upload-rule"></p>
+              <p id="credit-like-rule"></p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <p><strong id="profile-credit-balance"></strong> credits available</p>
+          <p class="profile-label" id="profile-credit-progress"></p>
+          <details>
+            <summary>Credit history</summary>
+            <p class="profile-label" id="profile-ledger-empty">No credit activity yet.</p>
+            <ul class="profile-list" id="profile-ledger"></ul>
+          </details>
+        </div>
+      </section>
+
+      <section class="profile-section">
+        <h2>My groups</h2>
+        <div>
+          <p class="profile-label" id="profile-no-groups">You haven’t joined any course groups yet.</p>
+          <ul class="profile-list" id="profile-groups"></ul>
+          <a href="/groups">Manage groups</a>
+        </div>
+      </section>
+
+      <section class="profile-section">
+        <h2>Learning activity</h2>
+        <div>
+          <p id="profile-activity-summary"></p>
+          <h3>Recently shared notes</h3>
+          <p class="profile-label" id="profile-no-shares">You haven’t shared any notes in your current groups.</p>
+          <ul class="profile-list" id="profile-shares"></ul>
+          <a href="/app">Go to learning workspace</a>
+        </div>
+      </section>
+
+      <section class="profile-section">
+        <h2>Account</h2>
+        <div>
+          <p class="profile-label">Your profile is private to your account.</p>
+          <button type="button" id="profile-sign-out">Sign out</button>
+          <p id="profile-account-status" role="alert"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

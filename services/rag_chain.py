@@ -41,18 +41,27 @@ def chunks_to_documents(chunks: Iterable[RetrievedChunk]) -> list[Document]:
 
 
 def citations_from_documents(documents: Iterable[Document]) -> list[dict]:
-    return [
-        {
-            "chunk_id": doc.metadata["chunk_id"],
-            "subject": doc.metadata["subject"],
-            "page": doc.metadata["page"],
-            "snippet": doc.page_content[:160],
-            "bm25_rank": doc.metadata["bm25_rank"],
-            "vector_rank": doc.metadata["vector_rank"],
-            "rrf_score": doc.metadata["rrf_score"],
-        }
-        for doc in documents
-    ]
+    citations = []
+    seen_pages = set()
+    for doc in documents:
+        metadata = doc.metadata
+        key = (metadata["file_id"], metadata["page"])
+        if key in seen_pages:
+            continue
+        seen_pages.add(key)
+        citations.append(
+            {
+                "chunk_id": metadata["chunk_id"],
+                "file_id": metadata["file_id"],
+                "subject": metadata["subject"],
+                "page": metadata["page"],
+                "snippet": doc.page_content[:160],
+                "bm25_rank": metadata["bm25_rank"],
+                "vector_rank": metadata["vector_rank"],
+                "rrf_score": metadata["rrf_score"],
+            }
+        )
+    return citations
 
 
 def format_evidence(documents: Iterable[Document]) -> str:

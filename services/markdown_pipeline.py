@@ -91,14 +91,18 @@ def update_second_markdown(
     db_connect,
     llm_call,
     second_markdown_dir: Path,
+    *,
+    user_id: str | None = None,
 ) -> str:
     """Regenerate second_markdown after every saved PDF annotation."""
     with db_connect() as connection:
         notes = [
             dict(row)
             for row in connection.execute(
-                "SELECT page, selected_text, note_content, created_at FROM notes WHERE file_id=? ORDER BY page, created_at",
-                (file_id,),
+                "SELECT page, selected_text, note_content, created_at FROM notes "
+                "LEFT JOIN note_owners USING(note_id) WHERE file_id=? "
+                "AND user_id IS ? ORDER BY page, created_at",
+                (file_id, user_id),
             ).fetchall()
         ]
     raw_notes = "\n\n".join(

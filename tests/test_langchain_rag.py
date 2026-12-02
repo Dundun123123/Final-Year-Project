@@ -28,7 +28,11 @@ class LangChainRagTests(unittest.TestCase):
         docs = chunks_to_documents(chunks)
         self.assertEqual([doc.metadata["source_type"] for doc in docs], ["pdf", "note"])
         self.assertEqual(docs[0].metadata["file_id"], "file-1")
-        self.assertEqual(citations_from_documents(docs)[1]["page"], 4)
+        citations = citations_from_documents(docs)
+        self.assertEqual(
+            [(cite["file_id"], cite["page"], cite["chunk_id"]) for cite in citations],
+            [("file-1", 4, "pdf_1")],
+        )
 
     def test_answer_chain_includes_question_and_page_evidence(self):
         docs = chunks_to_documents(

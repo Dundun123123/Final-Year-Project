@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Group Share &amp; Credits | Knowledge Island</title>
+  <link rel="stylesheet" href="/static/groups.css?v=workspace">
+  <script src="/static/groups.js?v=profile-credits" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="wordmark" href="/app">Knowledge Island</a>
+      <a class="workspace-link" href="/app">Back to workspace</a>
+    </div>
+  </header>
+  <main>
+    <h1>Group Share &amp; Credits</h1>
+    <p id="group-status" role="status" hidden></p>
+    <section id="group-login" class="login-card" hidden>
+      <h2>Sign in to continue</h2>
+      <p>Use your local account to view course groups and credits.</p>
+      <a class="button primary" href="/login">Sign in</a>
+    </section>
+    <div id="group-dashboard" class="dashboard" hidden>
+      <aside class="group-rail">
+        <section class="course-panel">
+          <h2>Your groups</h2>
+          <nav id="group-list" aria-label="Course groups"></nav>
+          <details class="create-panel" id="create-panel">
+            <summary>Create group</summary>
+            <form id="create-group" class="stacked-form">
+              <label>Group name <input name="name" required maxlength="80"></label>
+              <label>Course <input name="course" required maxlength="80"></label>
+              <button class="primary">Create group</button>
+            </form>
+          </details>
+        </section>
+        <section class="credit-panel">
+          <h2>Credit balance</h2>
+          <p class="balance"><strong id="credit-balance">0</strong> credits</p>
+          <p class="credit-rules">Earn 10 credits per 5 uploaded PDF pages and 5 credits per 10 likes across PDFs and notes.</p>
+          <button type="button" id="demo-order">Add 10 demo credits</button>
+          <details>
+            <summary>Credit history</summary>
+            <ul id="credit-ledger" class="ledger"></ul>
+          </details>
+        </section>
+      </aside>
+      <section id="group-empty" class="group-empty" hidden>
+        <h2>No course groups yet</h2>
+        <p>Create a group to share notes and PDFs with classmates.</p>
+        <button type="button" class="primary" id="start-create">Create a group</button>
+      </section>
+      <section id="group-detail" class="group-detail" aria-label="Selected course group" hidden></section>
+    </div>
+  </main>
+</body>
+</html>

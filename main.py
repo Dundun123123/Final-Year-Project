@@ -11,14 +11,24 @@ import sqlite3
 import uuid
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Annotated
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from services.hybrid_retrieval import HybridRetriever
+from prompts.rag_prompts import RAG_ENGLISH_QUERY_PROMPT
+from prompts.screenshot_prompts import (
+    DEFAULT_SCREENSHOT_QUESTION,
+    SCREENSHOT_SYSTEM_PROMPT,
+)
+from services.credits import reward_upload
+from services.group_access import SCHEMA as GROUP_SCHEMA
+from services.group_access import session_user, start_session
+from services.group_sharing import create_group_router
+from services.hybrid_retrieval import HybridRetriever, retrieve_for_chat
 from services.llm_gateway import call_deepseek, make_deepseek_model
 from services.markdown_pipeline import (
     create_first_markdown,
@@ -26,12 +36,14 @@ from services.markdown_pipeline import (
     local_first_markdown,
     update_second_markdown,
 )
+from services.note_audio import transcribe_note_recording
 from services.pdf_extractor import extract_pdf
 from services.rag_chain import (
     answer_from_documents,
     chunks_to_documents,
     citations_from_documents,
 )
+from services.translation import translate_selection, translate_text
 
 logger = logging.getLogger(__name__)
 
@@ -97,6 +109,17 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, created_at TEXT);
         CREATE TABLE IF NOT EXISTS first_markdown_cache (source_hash TEXT, prompt_hash TEXT, model_name TEXT, subject TEXT, markdown_content TEXT, created_at TEXT, PRIMARY KEY(source_hash, prompt_hash, model_name, subject));
         """)
+        c.executescript(GROUP_SCHEMA)
+        c.execute("BEGIN IMMEDIATE")
+        profile_columns = {
+            row[1] for row in c.execute("PRAGMA table_info(user_profiles)")
+        }
+        if "bio" not in profile_columns:
+            c.execute(
+                "ALTER TABLE user_profiles ADD COLUMN bio TEXT NOT NULL DEFAULT ''"
+            )
+        if "avatar" not in profile_columns:
+            c.execute("ALTER TABLE user_profiles ADD COLUMN avatar TEXT")
         columns = {row[1] for row in c.execute("PRAGMA table_info(pages)")}
         for name, ddl in {
             "words_json": "TEXT",
@@ -151,6 +174,8 @@ class RetrievalPreviewIn(BaseModel):
 
 class TranslateIn(BaseModel):
     text: str
+    file_id: uuid.UUID | None = None
+    page: int | None = None
 
 
 @app.get("/")
@@ -166,6 +191,21 @@ def product_page():
 @app.get("/login")
 def login_page():
     return FileResponse(ROOT / "static" / "login.html")
+
+
+@app.get("/courses")
+def courses_page():
+    return FileResponse(ROOT / "static" / "courses.html")
+
+
+@app.get("/profile")
+def profile_page():
+    return FileResponse(ROOT / "static" / "profile.html")
+
+
+@app.get("/groups")
+def groups_page():
+    return FileResponse(ROOT / "static" / "groups.html")
 
 
 @app.get("/app")
@@ -191,41 +231,46 @@ def current_model_name() -> str:
 
 
 @app.post("/api/auth/register")
-def register(data: AuthIn):
+def register(data: AuthIn, request: Request, response: Response):
     username = data.username.strip()
     if len(username) < 2 or len(data.password) < 6:
         raise HTTPException(400, "用户名至少 2 个字符，密码至少 6 个字符")
+    user_id = str(uuid.uuid4())
     try:
         with db() as c:
             c.execute(
                 "INSERT INTO users VALUES (?,?,?,?)",
                 (
-                    str(uuid.uuid4()),
+                    user_id,
                     username,
                     password_digest(data.password),
                     datetime.now().isoformat(),
                 ),
             )
+            start_session(c, request, response, user_id)
     except sqlite3.IntegrityError as exc:
         raise HTTPException(409, "该用户名已存在，请直接登录") from exc
     return {"username": username, "message": "本地账号已创建"}
 
 
 @app.post("/api/auth/login")
-def login(data: AuthIn):
+def login(data: AuthIn, request: Request, response: Response):
     with db() as c:
         user = c.execute(
-            "SELECT username, password_hash FROM users WHERE username=?",
+            "SELECT user_id, username, password_hash FROM users WHERE username=?",
             (data.username.strip(),),
         ).fetchone()
-    if not user or user["password_hash"] != password_digest(data.password):
-        raise HTTPException(401, "用户名或密码不正确")
+        if not user or user["password_hash"] != password_digest(data.password):
+            raise HTTPException(401, "用户名或密码不正确")
+        start_session(c, request, response, user["user_id"])
     return {"username": user["username"], "message": "登录成功"}
 
 
 @app.post("/api/upload")
 async def upload(
-    file: Annotated[UploadFile, File(...)], subject: Annotated[str, Form(...)]
+    request: Request,
+    file: Annotated[UploadFile, File(...)],
+    subject: Annotated[str, Form(...)],
 ):
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "请上传 PDF 文件")
@@ -234,7 +279,10 @@ async def upload(
     with dest.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     chunks, entities, pages = extract_pdf(dest, file_id, subject.strip())
+    with dest.open("rb") as pdf_file:
+        source_hash = hashlib.file_digest(pdf_file, "sha256").hexdigest()
     with db() as c:
+        user_id = session_user(c, request)
         c.execute(
             "INSERT INTO files VALUES (?,?,?,?,?,?)",
             (
@@ -249,13 +297,13 @@ async def upload(
         c.executemany("INSERT INTO chunks VALUES (?,?,?,?,?,?)", chunks)
         c.executemany("INSERT INTO ner_entities VALUES (?,?,?,?,?,?)", entities)
         c.executemany("INSERT INTO pages VALUES (?,?,?,?,?,?)", pages)
+        reward_upload(c, user_id, source_hash, len(pages))
     # Create the visible first layer immediately; the model then replaces it
     # with the enriched version once its page-by-page first reading completes.
     first_path = FIRST_MARKDOWN / f"{file_id}.md"
     first_path.write_text(
         local_first_markdown(file.filename, subject.strip(), pages), encoding="utf-8"
     )
-    source_hash = hashlib.sha256(dest.read_bytes()).hexdigest()
     prompt_hash, model_name = first_markdown_prompt_fingerprint(), current_model_name()
     with db() as c:
         cached = c.execute(
@@ -296,10 +344,16 @@ async def upload(
 
 
 @app.get("/api/files")
-def files():
+def files(request: Request):
     with db() as c:
+        user_id = session_user(c, request)
         rows = c.execute(
-            "SELECT f.*, COUNT(ch.chunk_id) chunk_count FROM files f LEFT JOIN chunks ch ON f.file_id=ch.file_id GROUP BY f.file_id ORDER BY upload_time DESC"
+            "SELECT f.*, COUNT(CASE WHEN o.user_id IS NULL OR o.user_id = ? "
+            "THEN ch.chunk_id END) chunk_count FROM files f "
+            "LEFT JOIN chunks ch ON f.file_id=ch.file_id "
+            "LEFT JOIN note_owners o ON ch.chunk_id='note_' || o.note_id "
+            "GROUP BY f.file_id ORDER BY upload_time DESC",
+            (user_id,),
         ).fetchall()
     result = []
     for row in rows:
@@ -308,7 +362,7 @@ def files():
             FIRST_MARKDOWN / f"{item['file_id']}.md"
         ).exists()
         item["second_markdown_ready"] = (
-            SECOND_MARKDOWN / f"{item['file_id']}.md"
+            second_markdown_path(item["file_id"], user_id)
         ).exists()
         result.append(item)
     return result
@@ -325,22 +379,37 @@ def pdf(file_id: str):
     return FileResponse(row["pdf_path"], media_type="application/pdf")
 
 
+def second_markdown_path(file_id: str, user_id: str | None) -> Path:
+    if user_id:
+        personal = SECOND_MARKDOWN / user_id / f"{file_id}.md"
+        if personal.is_file():
+            return personal
+    return SECOND_MARKDOWN / f"{file_id}.md"
+
+
 @app.get("/api/files/{file_id}/markdown/{layer}")
-def markdown_file(file_id: str, layer: str):
+def markdown_file(file_id: str, layer: str, request: Request):
     folders = {"first": FIRST_MARKDOWN, "second": SECOND_MARKDOWN}
     folder = folders.get(layer)
     if not folder:
         raise HTTPException(404, "未知的 Markdown 层级")
     path = folder / f"{file_id}.md"
+    if layer == "second":
+        with db() as c:
+            path = second_markdown_path(file_id, session_user(c, request))
     if not path.exists():
         raise HTTPException(404, "该层 Markdown 尚未生成")
     return FileResponse(
-        path, media_type="text/markdown; charset=utf-8", filename=path.name
+        path,
+        media_type="text/markdown; charset=utf-8",
+        filename=path.name,
+        headers={"Cache-Control": "private, no-store"},
     )
 
 
 @app.get("/api/files/{file_id}/pages")
-def file_pages(file_id: str):
+def file_pages(file_id: str, request: Request, response: Response):
+    response.headers["Cache-Control"] = "private, no-store"
     with db() as c:
         rows = c.execute(
             "SELECT page, content, words_json, width, height FROM pages WHERE file_id=? ORDER BY page",
@@ -395,8 +464,10 @@ def file_pages(file_id: str):
         raise HTTPException(404, "该课件暂无可阅读文本，请重新上传后解析")
     with db() as c:
         notes = c.execute(
-            "SELECT note_id, page, selected_text, note_content, created_at FROM notes WHERE file_id=? ORDER BY created_at",
-            (file_id,),
+            "SELECT n.note_id, page, selected_text, note_content, created_at FROM notes n "
+            "LEFT JOIN note_owners o USING(note_id) WHERE file_id=? "
+            "AND (o.user_id IS NULL OR o.user_id=?) ORDER BY created_at",
+            (file_id, session_user(c, request)),
         ).fetchall()
     notes_by_page = {}
     for note in notes:
@@ -410,7 +481,7 @@ def file_pages(file_id: str):
 
 
 @app.get("/api/files/{file_id}/render")
-def render_pdf_page(file_id: str, page: int):
+def render_pdf_page(file_id: str, page: int, request: Request):
     try:
         import fitz
     except ImportError as exc:
@@ -421,15 +492,29 @@ def render_pdf_page(file_id: str, page: int):
         ).fetchone()
     if not row:
         raise HTTPException(404, "文件不存在")
+    with db() as c:
+        highlights = c.execute(
+            "SELECT x0,y0,x1,y1 FROM notes JOIN note_owners USING(note_id) "
+            "WHERE file_id=? AND page=? AND user_id=?",
+            (file_id, page, session_user(c, request)),
+        ).fetchall()
     annotated_path = ANNOTATED / f"{file_id}.pdf"
     doc = fitz.open(annotated_path if annotated_path.exists() else row["pdf_path"])
     if page < 1 or page > len(doc):
         doc.close()
         raise HTTPException(404, "页码不存在")
-    pix = doc[page - 1].get_pixmap(matrix=fitz.Matrix(1.6, 1.6), alpha=False)
+    target = doc[page - 1]
+    for coordinates in highlights:
+        highlight = target.add_highlight_annot(fitz.Rect(*coordinates))
+        if highlight is not None:
+            highlight.set_colors(stroke=(1, 0.78, 0.2))
+            highlight.update()
+    pix = target.get_pixmap(matrix=fitz.Matrix(1.6, 1.6), alpha=False)
     png = pix.tobytes("png")
     doc.close()
-    return Response(png, media_type="image/png")
+    return Response(
+        png, media_type="image/png", headers={"Cache-Control": "private, no-store"}
+    )
 
 
 class NoteIn(BaseModel):
@@ -443,8 +528,41 @@ class NoteIn(BaseModel):
     y1: float
 
 
+@app.post("/api/notes/transcribe")
+def transcribe_note_audio(audio: Annotated[UploadFile, File(...)]):
+    suffix = Path(audio.filename or "").suffix.lower()
+    if suffix not in {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac", ".webm", ".mp4"}:
+        raise HTTPException(400, "请选择支持的录音文件。")
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / f"recording{suffix}"
+        limit = 100 * 1024 * 1024
+        with path.open("wb") as output:
+            while chunk := audio.file.read(1024 * 1024):
+                limit -= len(chunk)
+                if limit < 0:
+                    raise HTTPException(413, "录音文件不能超过 100 MB。")
+                output.write(chunk)
+        try:
+            text = transcribe_note_recording(path, MODEL_CACHE / "Qwen3-ASR-0.6B")
+        except RuntimeError as error:
+            logger.warning("Note audio transcription unavailable: %s", error)
+            raise HTTPException(
+                503, "录音转写失败，请检查本地 Qwen3-ASR 模型与依赖。"
+            ) from error
+        except Exception as error:
+            logger.warning("Could not transcribe note audio (%s)", type(error).__name__)
+            raise HTTPException(
+                422, "无法转写这份录音，请尝试 WAV 或 MP3 文件。"
+            ) from error
+
+    if not text:
+        raise HTTPException(422, "录音中未识别到文字。")
+    return {"text": text}
+
+
 @app.post("/api/notes")
-def create_note(data: NoteIn):
+def create_note(data: NoteIn, request: Request):
     content = data.note_content.strip()
     if not content:
         raise HTTPException(400, "笔记内容不能为空")
@@ -457,6 +575,7 @@ def create_note(data: NoteIn):
         raise HTTPException(404, "课件不存在")
     note_id, now = str(uuid.uuid4()), datetime.now().isoformat()
     with db() as c:
+        user_id = session_user(c, request)
         c.execute(
             "INSERT INTO notes VALUES (?,?,?,?,?,?,?,?,?,?)",
             (
@@ -472,6 +591,8 @@ def create_note(data: NoteIn):
                 now,
             ),
         )
+        if user_id:
+            c.execute("INSERT INTO note_owners VALUES (?,?)", (note_id, user_id))
         c.execute(
             "INSERT INTO chunks VALUES (?,?,?,?,?,?)",
             (
@@ -483,29 +604,33 @@ def create_note(data: NoteIn):
                 file_row["subject"],
             ),
         )
-    try:
-        import fitz
+    if not user_id:
+        try:
+            import fitz
 
-        annotated_path = ANNOTATED / f"{data.file_id}.pdf"
-        if not annotated_path.exists():
-            shutil.copy2(file_row["pdf_path"], annotated_path)
-        document = fitz.open(annotated_path)
-        target = document[data.page - 1]
-        rect = fitz.Rect(data.x0, data.y0, data.x1, data.y1)
-        highlight = target.add_highlight_annot(rect)
-        highlight.set_colors(stroke=(1, 0.78, 0.2))
-        highlight.update()
-        document.saveIncr()
-        document.close()
-    except Exception as exc:
-        raise HTTPException(500, f"PDF 批注保存失败：{exc}") from exc
+            annotated_path = ANNOTATED / f"{data.file_id}.pdf"
+            if not annotated_path.exists():
+                shutil.copy2(file_row["pdf_path"], annotated_path)
+            document = fitz.open(annotated_path)
+            target = document[data.page - 1]
+            rect = fitz.Rect(data.x0, data.y0, data.x1, data.y1)
+            highlight = target.add_highlight_annot(rect)
+            highlight.set_colors(stroke=(1, 0.78, 0.2))
+            highlight.update()
+            document.saveIncr()
+            document.close()
+        except Exception as exc:
+            raise HTTPException(500, f"PDF 批注保存失败：{exc}") from exc
+    note_directory = SECOND_MARKDOWN / user_id if user_id else SECOND_MARKDOWN
+    note_directory.mkdir(parents=True, exist_ok=True)
     second_status = update_second_markdown(
         data.file_id,
         file_row["file_name"],
         file_row["subject"],
         db,
         deepseek,
-        SECOND_MARKDOWN,
+        note_directory,
+        user_id=user_id,
     )
     retriever.invalidate()
     return {
@@ -515,18 +640,56 @@ def create_note(data: NoteIn):
     }
 
 
-def answer(data: ChatIn, global_mode=False):
-    with db() as c:
-        sql = (
-            "SELECT * FROM chunks"
-            if global_mode or not data.subject
-            else "SELECT * FROM chunks WHERE subject=?"
-        )
-        rows = c.execute(
-            sql, () if global_mode or not data.subject else (data.subject,)
+def rewrite_rag_query(question: str) -> str | None:
+    return deepseek(
+        [
+            {"role": "system", "content": RAG_ENGLISH_QUERY_PROMPT},
+            {"role": "user", "content": question},
+        ],
+        max_tokens=80,
+    )
+
+
+def answer_group_question(question, chunks):
+    try:
+        model = make_deepseek_model(current_model_name(), max_tokens=800)
+        if model is not None:
+            return answer_from_documents(question, chunks_to_documents(chunks), model)
+    except Exception as exc:
+        logger.warning("Group answer unavailable (%s)", type(exc).__name__)
+    return None
+
+
+app.include_router(
+    create_group_router(
+        db,
+        STORAGE / "group_materials",
+        HybridRetriever(MODEL_CACHE),
+        rewrite_rag_query,
+        answer_group_question,
+    )
+)
+
+
+def visible_chunks(connection, user_id, subject=None):
+    sql = (
+        "SELECT ch.* FROM chunks ch LEFT JOIN note_owners o "
+        "ON ch.chunk_id = 'note_' || o.note_id WHERE (o.user_id IS NULL OR o.user_id=?)"
+    )
+    if subject:
+        return connection.execute(
+            sql + " AND ch.subject=?", (user_id, subject)
         ).fetchall()
-    ranked, retrieval_mode = retriever.retrieve(
-        data.question, rows, candidate_k=20, evidence_k=5
+    return connection.execute(sql, (user_id,)).fetchall()
+
+
+def answer(data: ChatIn, request: Request, global_mode=False):
+    with db() as c:
+        rows = visible_chunks(
+            c, session_user(c, request), None if global_mode else data.subject
+        )
+    ranked, retrieval_mode = retrieve_for_chat(
+        retriever, data.question, rows, rewrite_rag_query
     )
     documents = chunks_to_documents(ranked)
     citations = citations_from_documents(documents)
@@ -590,27 +753,22 @@ def answer(data: ChatIn, global_mode=False):
 
 
 @app.post("/api/chat")
-def chat(data: ChatIn):
-    return answer(data)
+def chat(data: ChatIn, request: Request):
+    return answer(data, request)
 
 
 @app.post("/api/chat/global")
-def global_chat(data: ChatIn):
-    return answer(data, True)
+def global_chat(data: ChatIn, request: Request):
+    return answer(data, request, True)
 
 
 @app.post("/api/retrieval/preview")
-def retrieval_preview(data: RetrievalPreviewIn):
+def retrieval_preview(data: RetrievalPreviewIn, request: Request):
     """Run local retrieval only; this endpoint never invokes an external LLM."""
     with db() as c:
-        sql = (
-            "SELECT * FROM chunks"
-            if data.global_mode or not data.subject
-            else "SELECT * FROM chunks WHERE subject=?"
+        rows = visible_chunks(
+            c, session_user(c, request), None if data.global_mode else data.subject
         )
-        rows = c.execute(
-            sql, () if data.global_mode or not data.subject else (data.subject,)
-        ).fetchall()
     evidence, mode = retriever.retrieve(
         data.question, rows, candidate_k=20, evidence_k=5
     )
@@ -648,32 +806,43 @@ def highlights(file_id: str, page: int):
 
 
 @app.post("/api/translate")
-def translate(data: TranslateIn):
+def translate(data: TranslateIn, request: Request):
     source = data.text.strip()
+    if data.file_id is not None:
+        if data.page is None or data.page < 1:
+            raise HTTPException(422, "请提供有效的 PDF 页码")
+        file_id = str(data.file_id)
+        with db() as c:
+            user_id = session_user(c, request)
+            context = c.execute(
+                "SELECT f.file_name, f.subject, p.content FROM files f "
+                "JOIN pages p ON p.file_id = f.file_id "
+                "WHERE f.file_id = ? AND p.page = ?",
+                (file_id, data.page),
+            ).fetchone()
+        if context is None:
+            raise HTTPException(404, "找不到指定课件页面")
+        result, cached = translate_selection(
+            source,
+            context["file_name"],
+            context["subject"],
+            data.page,
+            context["content"],
+            FIRST_MARKDOWN / f"{file_id}.md",
+            second_markdown_path(file_id, user_id),
+            STORAGE / "translation_cache" / file_id,
+            current_model_name(),
+            deepseek,
+        )
+        return {"translation": result, "cached": cached}
+
     with db() as c:
         old = c.execute(
             "SELECT result FROM translations WHERE source=?", (source,)
         ).fetchone()
         if old:
             return {"translation": old["result"], "cached": True}
-        result = deepseek(
-            [
-                {
-                    "role": "system",
-                    "content": "你是学习翻译助手。英文翻译成中文，中文翻译成英文。只输出自然准确的译文，不要解释。",
-                },
-                {"role": "user", "content": source},
-            ],
-            300,
-        ) or {
-            "knowledge base": "知识库",
-            "machine learning": "机器学习",
-            "neural network": "神经网络",
-            "signal": "信号",
-            "system": "系统",
-        }.get(
-            source.lower(), "翻译服务暂时不可用，请检查网络或模型设置。"
-        )
+        result = translate_text(source, deepseek)
         c.execute("INSERT INTO translations VALUES (?,?)", (source, result))
     return {"translation": result, "cached": False}
 
@@ -681,7 +850,7 @@ def translate(data: TranslateIn):
 @app.post("/api/screenshot_qa")
 async def screenshot_qa(
     image: Annotated[UploadFile, File(...)],
-    question: Annotated[str, Form()] = "请解释图片内容",
+    question: Annotated[str, Form()] = DEFAULT_SCREENSHOT_QUESTION,
 ):
     suffix = Path(image.filename or "capture.png").suffix or ".png"
     path = STORAGE / "screenshots" / f"{uuid.uuid4()}{suffix}"
@@ -695,7 +864,7 @@ async def screenshot_qa(
         [
             {
                 "role": "system",
-                "content": "你是课程学习助手。分析图片中的题目、公式或课件内容，给出清晰的学习解释。",
+                "content": SCREENSHOT_SYSTEM_PROMPT,
             },
             {
                 "role": "user",
@@ -747,9 +916,14 @@ def conversations():
 
 
 @app.get("/api/chunks")
-def chunk(chunk_id: str):
+def chunk(chunk_id: str, request: Request):
     with db() as c:
-        row = c.execute("SELECT * FROM chunks WHERE chunk_id=?", (chunk_id,)).fetchone()
+        row = c.execute(
+            "SELECT ch.* FROM chunks ch LEFT JOIN note_owners o "
+            "ON ch.chunk_id='note_' || o.note_id WHERE ch.chunk_id=? "
+            "AND (o.user_id IS NULL OR o.user_id=?)",
+            (chunk_id, session_user(c, request)),
+        ).fetchone()
     if not row:
         raise HTTPException(404, "引用不存在")
     return dict(row)

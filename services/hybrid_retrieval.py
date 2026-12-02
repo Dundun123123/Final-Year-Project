@@ -294,3 +294,23 @@ class HybridRetriever:
                 self._last_error = f"{type(exc).__name__}: {exc}"
                 fallback = self._bm25_results(query, chunks, evidence_k)
                 return self._rrf(chunks, fallback, [], evidence_k), "bm25-fallback"
+
+
+def retrieve_for_chat(retriever: HybridRetriever, question: str, rows, rewrite_query):
+    """Retry Chinese queries against English course text after a keyword miss."""
+    evidence, mode = retriever.retrieve(question, rows, candidate_k=20, evidence_k=5)
+    if (
+        evidence
+        or mode != "bm25-fallback"
+        or not re.search(r"[\u3400-\u9fff]", question)
+    ):
+        return evidence, mode
+
+    english_query = (rewrite_query(question) or "").strip()
+    if not re.search(r"[A-Za-z]", english_query):
+        return evidence, mode
+
+    evidence, mode = retriever.retrieve(
+        english_query, rows, candidate_k=20, evidence_k=5
+    )
+    return evidence, mode
