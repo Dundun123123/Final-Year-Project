@@ -1,0 +1,457 @@
+body.island-profile {
+  min-height: 100vh;
+  background: #f7fbf9 !important;
+}
+body.island-profile .profile-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 252px;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 17px 22px;
+  background: #fff;
+  border-right: 2px solid #dcebe1;
+  z-index: 5;
+}
+body.island-profile .profile-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 14px 25px;
+  color: #32834d;
+  text-decoration: none;
+  font-size: 23px;
+  font-weight: 850;
+  border-bottom: 2px solid #e4efe8;
+}
+body.island-profile .profile-wordmark span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: white;
+  background: #4fae68;
+  box-shadow: 0 4px 0 #2b8550;
+  font-size: 18px;
+}
+body.island-profile .profile-wordmark small {
+  display: block;
+  position: absolute;
+  top: 76px;
+  left: 70px;
+  color: #81958b;
+  font:
+    600 9px/1.2 "Trebuchet MS",
+    sans-serif;
+  letter-spacing: 0.12em;
+}
+body.island-profile .profile-rail nav {
+  display: grid;
+  gap: 6px;
+  margin-top: 21px;
+}
+body.island-profile .profile-rail nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  color: #54716a;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 750;
+}
+body.island-profile .profile-rail nav a:hover,
+body.island-profile .profile-rail nav a[aria-current] {
+  color: #257d4b;
+  border-color: #a8dfb4;
+  background: #e8f7e9;
+}
+body.island-profile .profile-rail nav a[aria-current] {
+  box-shadow: inset 4px 0 #4fae68;
+}
+body.island-profile .profile-rail-note {
+  margin: auto 5px 0;
+  padding: 15px;
+  border: 2px solid #d2edda;
+  border-radius: 17px;
+  background: #f0faf2;
+  color: #4d7b5e;
+  font-size: 12px;
+}
+body.island-profile #profile-page {
+  box-sizing: border-box;
+  width: min(1330px, calc(100% - 296px));
+  margin: 0 0 70px 252px;
+  padding: 30px clamp(22px, 3vw, 55px) 50px;
+}
+body.island-profile .profile-page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+body.island-profile .profile-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+body.island-profile .profile-language-toggle {
+  min-height: 39px;
+  padding: 8px 12px;
+  border: 2px solid #cfe5d5;
+  border-radius: 11px;
+  background: white;
+  color: #257d4b;
+  font:
+    800 13px "Trebuchet MS",
+    sans-serif;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #d3e6d9;
+}
+body.island-profile .profile-page-heading small {
+  color: #699284;
+  font:
+    700 10px/1.4 "Trebuchet MS",
+    sans-serif;
+  letter-spacing: 0.14em;
+}
+body.island-profile #profile-page .profile-page-heading h1 {
+  margin: 6px 0 0;
+  font-size: clamp(24px, 2.1vw, 33px);
+  color: #24434b;
+}
+body.island-profile .profile-page-heading > a {
+  padding: 9px 13px;
+  border: 2px solid #cfe5d5;
+  border-radius: 11px;
+  background: #fff;
+  color: #257d4b !important;
+  text-decoration: none;
+  font-weight: 750;
+  box-shadow: 0 3px 0 #d3e6d9;
+}
+body.island-profile .profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 22px;
+  align-items: start;
+}
+body.island-profile .profile-main,
+body.island-profile .profile-side {
+  min-width: 0;
+}
+body.island-profile .identity-section {
+  margin: 18px 0 0;
+  min-height: 108px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0 4px 19px;
+  border-bottom: 2px solid #e0ebe3;
+  border-radius: 0;
+}
+body.island-profile .profile-picture {
+  width: 76px;
+  height: 76px;
+  flex-basis: 76px;
+  border-radius: 22px;
+  background: #e2f5ee;
+  color: #257d4b;
+  border: 4px solid #fff;
+  box-shadow: 0 4px 0 #c7e5d1;
+}
+body.island-profile .profile-picture img {
+  width: 100%;
+  height: 100%;
+}
+body.island-profile #profile-page .identity-description h2 {
+  font-size: clamp(22px, 2vw, 29px);
+  color: #24434b;
+}
+body.island-profile #profile-page .profile-save {
+  padding: 9px 13px;
+  font-weight: 800;
+  border-radius: 12px;
+  color: white;
+  background: #4fae68;
+  border-color: #4fae68;
+  box-shadow: 0 4px 0 #2c8751;
+}
+body.island-profile #profile-page .profile-save:hover {
+  background: #3d9c58;
+}
+body.island-profile #profile-name-form {
+  margin: 17px 0 0;
+  background: white;
+  border: 2px solid #dbe9e1;
+  border-radius: 18px;
+}
+body.island-profile .profile-stats {
+  margin-top: 24px;
+}
+body.island-profile #profile-page .profile-stats h2 {
+  margin-bottom: 12px;
+  font-size: 21px;
+  color: #24434b;
+}
+body.island-profile .profile-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+body.island-profile .profile-stat {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 83px;
+  padding: 12px 14px;
+  border: 2px solid #dfeae2;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 3px 0 #e5eee7;
+}
+body.island-profile .profile-stat span {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e9f7ed;
+  color: #398c52;
+  font-size: 22px;
+}
+body.island-profile .profile-stat:nth-child(2) span {
+  background: #e8f6fa;
+  color: #2494b4;
+}
+body.island-profile .profile-stat:nth-child(3) span {
+  background: #fff4d7;
+  color: #aa771c;
+}
+body.island-profile .profile-stat:nth-child(4) span {
+  background: #ffece7;
+  color: #c96d59;
+}
+body.island-profile .profile-stat strong {
+  font-size: 24px;
+  line-height: 1;
+  color: #24434b;
+}
+body.island-profile .profile-stat small {
+  color: #708784;
+  font-size: 12px;
+}
+body.island-profile .profile-side {
+  display: grid;
+  gap: 16px;
+}
+body.island-profile .profile-section {
+  display: block;
+  margin: 0;
+  padding: 20px;
+  border: 2px solid #dceae1;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 4px 0 #e1ede5;
+}
+body.island-profile #profile-page .profile-section h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  color: #24434b;
+}
+body.island-profile .profile-credits {
+  border-color: #efdfa7;
+  background: #fff9e9;
+  box-shadow: 0 4px 0 #f0e6c6;
+}
+body.island-profile #profile-credit-balance {
+  font-size: 32px;
+  color: #b67b13;
+}
+body.island-profile #profile-page .profile-credits details {
+  margin-top: 15px;
+  border-top: 1px solid #eddfb5;
+  padding-top: 12px;
+}
+body.island-profile .profile-groups .profile-list li,
+body.island-profile .profile-learning .profile-list li {
+  padding: 10px 0;
+  border-top: 1px solid #e7efe8;
+}
+body.island-profile .profile-learning,
+body.island-profile .profile-account {
+  margin-top: 20px;
+}
+body.island-profile .profile-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+body.island-profile .profile-account > div {
+  text-align: right;
+}
+body.island-profile #profile-sign-in {
+  padding: 25px;
+  border: 2px solid #dceae1;
+  border-radius: 20px;
+  background: white;
+}
+body.island-profile #profile-sign-in h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #24434b;
+}
+body.island-profile #profile-sign-in p {
+  margin: 0 0 18px;
+  color: #647c80;
+}
+body.island-profile #profile-sign-in a {
+  display: inline-block;
+  padding: 9px 18px;
+  border-radius: 11px;
+  background: #4fae68;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 3px 0 #2c8751;
+}
+body.island-profile #profile-page {
+  width: min(1100px, 100%);
+  margin: 0 auto 50px;
+  padding: 30px 24px 45px;
+}
+body.island-profile #profile-groups li {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid #dceae1;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  background: #f6fbf8;
+}
+body.island-profile #profile-groups li a {
+  font-weight: 800;
+  color: #257d4b;
+  text-decoration: none;
+}
+body.island-profile #profile-groups li small {
+  color: #647c80;
+}
+body.island-profile .profile-group-manage {
+  display: block;
+  background: #4fae68;
+  color: white;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 750;
+  box-shadow: 0 3px 0 #257d4b;
+}
+body.island-profile .profile-note-links {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  border-top: 1px solid #dceae1;
+  padding-top: 9px;
+}
+body.island-profile .profile-note-links a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  color: #257d4b;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 650;
+}
+body.island-profile .profile-note-links a:hover {
+  background: #e8f7e9;
+}
+body.island-profile .profile-note-links b {
+  margin-left: auto;
+  color: #91b7a0;
+}
+body.island-profile :focus-visible {
+  outline: 3px solid #43aacc !important;
+  outline-offset: 3px;
+}
+@media (max-width: 1050px) {
+  body.island-profile .profile-columns {
+    grid-template-columns: minmax(0, 1fr) 255px;
+  }
+  body.island-profile .profile-rail {
+    width: 205px;
+  }
+  body.island-profile #profile-page {
+    margin-inline: auto;
+    width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  body.island-profile .profile-columns {
+    grid-template-columns: 1fr;
+  }
+  body.island-profile .profile-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  body.island-profile .profile-rail {
+    position: static;
+    width: auto;
+    padding: 12px;
+  }
+  body.island-profile .profile-wordmark {
+    padding: 0 4px 8px;
+    border: 0;
+    font-size: 20px;
+  }
+  body.island-profile .profile-wordmark small,
+  body.island-profile .profile-rail-note {
+    display: none;
+  }
+  body.island-profile .profile-rail nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 4px;
+    margin: 7px 0 0;
+  }
+  body.island-profile .profile-rail nav a {
+    white-space: nowrap;
+    min-height: 38px;
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  body.island-profile #profile-page {
+    width: 100%;
+    margin: 0;
+    padding: 17px 15px 45px;
+  }
+  body.island-profile .profile-side {
+    grid-template-columns: 1fr;
+  }
+  body.island-profile .profile-page-heading > a {
+    font-size: 12px;
+  }
+  body.island-profile .profile-stat-grid {
+    gap: 8px;
+  }
+  body.island-profile .profile-stat {
+    padding: 9px;
+    grid-template-columns: 32px 1fr;
+  }
+  body.island-profile .profile-stat span {
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+  }
+}

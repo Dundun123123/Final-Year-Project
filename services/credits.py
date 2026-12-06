@@ -6,6 +6,8 @@ PAGES_PER_REWARD = 5
 UPLOAD_REWARD = 10
 LIKES_PER_REWARD = 10
 LIKE_REWARD = 5
+SHARED_PAGES_PER_REWARD = 5
+SHARED_PAGE_REWARD = 10
 
 
 def record_credit(connection, user_id, amount, activity, reference):
@@ -33,10 +35,18 @@ def credit_details(connection, user_id):
         "balance": credit_balance(connection, user_id),
         "ledger": [dict(entry) for entry in ledger],
         "uploaded_pages": _upload_total(connection, user_id),
+        "shared_pages": _shared_page_total(connection, user_id),
         "received_likes": _like_total(connection, user_id),
+        "demo_available": connection.execute(
+            "SELECT 1 FROM credit_ledger WHERE user_id=? AND activity='demo_order' LIMIT 1",
+            (user_id,),
+        ).fetchone()
+        is None,
         "rules": {
             "pages_per_reward": PAGES_PER_REWARD,
             "upload_reward": UPLOAD_REWARD,
+            "shared_pages_per_reward": SHARED_PAGES_PER_REWARD,
+            "shared_page_reward": SHARED_PAGE_REWARD,
             "likes_per_reward": LIKES_PER_REWARD,
             "like_reward": LIKE_REWARD,
         },
@@ -55,6 +65,33 @@ def _like_total(connection, user_id):
         "SELECT COUNT(*) FROM credit_likes WHERE owner_id = ?",
         (user_id,),
     ).fetchone()[0]
+
+
+def _shared_page_total(connection, user_id):
+    return connection.execute(
+        "SELECT COUNT(*) FROM credit_shared_pages WHERE user_id=?",
+        (user_id,),
+    ).fetchone()[0]
+
+
+def reward_shared_page(connection, user_id, file_id, page):
+    """Count each source page once, even across notes, versions, and groups."""
+    if not user_id or not file_id or page <= 0:
+        return
+    inserted = connection.execute(
+        "INSERT OR IGNORE INTO credit_shared_pages VALUES (?,?,?)",
+        (user_id, file_id, page),
+    )
+    if inserted.rowcount:
+        total = _shared_page_total(connection, user_id)
+        if total % SHARED_PAGES_PER_REWARD == 0:
+            record_credit(
+                connection,
+                user_id,
+                SHARED_PAGE_REWARD,
+                "shared_pages",
+                str(total // SHARED_PAGES_PER_REWARD),
+            )
 
 
 def reward_upload(connection, user_id, fingerprint, pages):

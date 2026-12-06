@@ -1,115 +1,214 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Profile | Knowledge Island</title>
-  <link rel="stylesheet" href="/static/profile.css?v=account">
-  <script src="/static/profile.js?v=account" defer></script>
-</head>
-<body>
-  <nav class="profile-nav" aria-label="Workspace">
-    <a href="/app">Knowledge Island</a>
-    <a href="/app">Back to workspace</a>
-  </nav>
-  <main id="profile-page" aria-labelledby="profile-title">
-    <h1 id="profile-title">My profile</h1>
-    <p id="profile-status" role="status">Loading profile…</p>
-    <button type="button" id="profile-retry" hidden>Try again</button>
-    <section id="profile-sign-in" hidden>
-      <h2>Sign in to view your profile</h2>
-      <p>Your profile contains your account, credits, and course groups.</p>
-      <a href="/login?next=profile">Sign in</a>
-    </section>
-
-    <div id="profile-content" hidden>
-      <section class="identity-section" aria-label="Your profile">
-        <div class="profile-picture">
-          <span id="profile-initial" aria-hidden="true"></span>
-          <img id="profile-avatar" width="64" height="64" alt="" hidden>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Profile | Knowledge Island</title>
+    <link rel="stylesheet" href="/static/profile.css?v=account" />
+    <link rel="stylesheet" href="/static/island-playful.css?v=2" />
+    <link rel="stylesheet" href="/static/profile-duo.css?v=3" />
+    <script src="/static/profile.js?v=community-1" defer></script>
+    <script src="/static/profile-i18n.js?v=community-1" defer></script>
+  </head>
+  <body class="island-profile">
+    <main id="profile-page" aria-labelledby="profile-title">
+      <div class="profile-page-heading">
+        <div>
+          <small>KNOWLEDGE ISLAND / ACCOUNT</small>
+          <h1 id="profile-title">个人资料</h1>
         </div>
-        <div class="identity-description">
-          <h2 id="profile-name"></h2>
-          <p class="profile-label">@<span id="profile-username"></span><span id="profile-joined"></span></p>
-          <p id="profile-bio"></p>
+        <div class="profile-heading-actions">
+          <button
+            type="button"
+            class="profile-language-toggle"
+            data-lang-toggle
+          >
+            EN</button
+          ><a href="/app">返回工作台 ↗</a>
         </div>
-        <button type="button" class="profile-save" id="profile-edit" aria-controls="profile-name-form" aria-expanded="false">Edit profile</button>
+      </div>
+      <p id="profile-status" role="status">Loading profile…</p>
+      <button type="button" id="profile-retry" hidden>Try again</button>
+      <section id="profile-sign-in" hidden>
+        <h2>Sign in to view your profile</h2>
+        <p>Your profile contains your account, credits, and course groups.</p>
+        <a href="/login?next=profile">Sign in</a>
       </section>
 
-      <form id="profile-name-form" hidden>
-        <div class="profile-field">
-          <label for="profile-display-name">Display name</label>
-          <input id="profile-display-name" name="display_name" maxlength="80" required>
-        </div>
-        <div class="profile-field">
-          <label for="profile-bio-input">Bio <small>Optional</small></label>
-          <textarea id="profile-bio-input" name="bio" rows="3" maxlength="240"></textarea>
-        </div>
-        <div class="profile-field">
-          <label for="profile-avatar-input">Profile photo</label>
-          <input type="file" id="profile-avatar-input" accept="image/png,image/jpeg,image/webp">
-          <button type="button" id="profile-avatar-remove" hidden>Remove current photo</button>
-          <p id="profile-avatar-note" class="profile-label"></p>
-        </div>
-        <div class="profile-actions">
-          <button class="profile-save">Save changes</button>
-          <button type="button" id="profile-cancel">Cancel</button>
-        </div>
-        <p id="profile-edit-status" role="alert"></p>
-      </form>
-      <p id="profile-save-status" role="status"></p>
+      <div id="profile-content" hidden>
+        <div class="profile-columns">
+          <div class="profile-main">
+            <section class="identity-section" aria-label="Your profile">
+              <div class="profile-picture">
+                <span id="profile-initial" aria-hidden="true"></span>
+                <img id="profile-avatar" width="64" height="64" alt="" hidden />
+              </div>
+              <div class="identity-description">
+                <h2 id="profile-name"></h2>
+                <p class="profile-label">
+                  @<span id="profile-username"></span
+                  ><span id="profile-joined"></span>
+                </p>
+                <p id="profile-bio"></p>
+              </div>
+              <button
+                type="button"
+                class="profile-save"
+                id="profile-edit"
+                aria-controls="profile-name-form"
+                aria-expanded="false"
+              >
+                Edit profile
+              </button>
+            </section>
 
-      <section class="profile-section">
-        <div class="profile-credit-heading">
-          <h2>Credits</h2>
-          <div class="profile-help-wrap">
-            <button type="button" id="credit-help-button" aria-label="How to earn credits" aria-controls="credit-help" aria-expanded="false">?</button>
-            <div class="profile-help" id="credit-help" hidden>
-              <p id="credit-upload-rule"></p>
-              <p id="credit-like-rule"></p>
-            </div>
+            <form id="profile-name-form" hidden>
+              <div class="profile-field">
+                <label for="profile-display-name">Display name</label>
+                <input
+                  id="profile-display-name"
+                  name="display_name"
+                  maxlength="80"
+                  required
+                />
+              </div>
+              <div class="profile-field">
+                <label for="profile-bio-input"
+                  >Bio <small>Optional</small></label
+                >
+                <textarea
+                  id="profile-bio-input"
+                  name="bio"
+                  rows="3"
+                  maxlength="240"
+                ></textarea>
+              </div>
+              <div class="profile-field">
+                <label for="profile-avatar-input">Profile photo</label>
+                <input
+                  type="file"
+                  id="profile-avatar-input"
+                  accept="image/png,image/jpeg,image/webp"
+                />
+                <button type="button" id="profile-avatar-remove" hidden>
+                  Remove current photo
+                </button>
+                <p id="profile-avatar-note" class="profile-label"></p>
+              </div>
+              <div class="profile-actions">
+                <button class="profile-save">Save changes</button>
+                <button type="button" id="profile-cancel">Cancel</button>
+              </div>
+              <p id="profile-edit-status" role="alert"></p>
+            </form>
+            <p id="profile-save-status" role="status"></p>
+
+            <section class="profile-stats" aria-label="学习统计">
+              <h2>我的学习足迹</h2>
+              <div class="profile-stat-grid">
+                <div class="profile-stat">
+                  <span>✎</span><strong id="profile-stat-notes">0</strong
+                  ><small>保存的笔记</small>
+                </div>
+                <div class="profile-stat">
+                  <span>▤</span><strong id="profile-stat-pages">0</strong
+                  ><small>贡献的 PDF 页</small>
+                </div>
+                <div class="profile-stat">
+                  <span>◇</span><strong id="profile-stat-groups">0</strong
+                  ><small>加入的课程群</small>
+                </div>
+                <div class="profile-stat">
+                  <span>✦</span><strong id="profile-stat-shares">0</strong
+                  ><small>近期分享</small>
+                </div>
+              </div>
+            </section>
+          </div>
+          <div class="profile-side">
+            <section class="profile-section profile-credits">
+              <div class="profile-credit-heading">
+                <h2>Credits</h2>
+                <div class="profile-help-wrap">
+                  <button
+                    type="button"
+                    id="credit-help-button"
+                    aria-label="How to earn credits"
+                    aria-controls="credit-help"
+                    aria-expanded="false"
+                  >
+                    ?
+                  </button>
+                  <div class="profile-help" id="credit-help" hidden>
+                    <p id="credit-upload-rule"></p>
+                    <p id="credit-like-rule"></p>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <p>
+                  <strong id="profile-credit-balance"></strong> credits
+                  available
+                </p>
+                <p class="profile-label" id="profile-credit-progress"></p>
+                <details>
+                  <summary>Credit history</summary>
+                  <p class="profile-label" id="profile-ledger-empty">
+                    No credit activity yet.
+                  </p>
+                  <ul class="profile-list" id="profile-ledger"></ul>
+                </details>
+              </div>
+            </section>
+
+            <section class="profile-section profile-groups">
+              <h2>My groups</h2>
+              <div>
+                <p class="profile-label" id="profile-no-groups">
+                  You haven’t joined any course groups yet.
+                </p>
+                <ul class="profile-list" id="profile-groups"></ul>
+                <a class="profile-group-manage" href="/groups"
+                  >群组与积分管理</a
+                >
+                <div class="profile-note-links">
+                  <a href="/community?publish=1"
+                    >✎ <span>发布我的笔记</span><b>›</b></a
+                  ><a href="/community?filter=mine"
+                    >▤ <span>我的公开笔记</span><b>›</b></a
+                  ><a href="/community?filter=accessible"
+                    >◇ <span>可阅读笔记</span><b>›</b></a
+                  >
+                </div>
+              </div>
+            </section>
           </div>
         </div>
-        <div>
-          <p><strong id="profile-credit-balance"></strong> credits available</p>
-          <p class="profile-label" id="profile-credit-progress"></p>
-          <details>
-            <summary>Credit history</summary>
-            <p class="profile-label" id="profile-ledger-empty">No credit activity yet.</p>
-            <ul class="profile-list" id="profile-ledger"></ul>
-          </details>
-        </div>
-      </section>
 
-      <section class="profile-section">
-        <h2>My groups</h2>
-        <div>
-          <p class="profile-label" id="profile-no-groups">You haven’t joined any course groups yet.</p>
-          <ul class="profile-list" id="profile-groups"></ul>
-          <a href="/groups">Manage groups</a>
-        </div>
-      </section>
+        <section class="profile-section profile-learning">
+          <h2>Learning activity</h2>
+          <div>
+            <p id="profile-activity-summary"></p>
+            <h3>Recently shared notes</h3>
+            <p class="profile-label" id="profile-no-shares">
+              You haven’t shared any notes in your current groups.
+            </p>
+            <ul class="profile-list" id="profile-shares"></ul>
+            <a href="/app">Go to learning workspace</a>
+          </div>
+        </section>
 
-      <section class="profile-section">
-        <h2>Learning activity</h2>
-        <div>
-          <p id="profile-activity-summary"></p>
-          <h3>Recently shared notes</h3>
-          <p class="profile-label" id="profile-no-shares">You haven’t shared any notes in your current groups.</p>
-          <ul class="profile-list" id="profile-shares"></ul>
-          <a href="/app">Go to learning workspace</a>
-        </div>
-      </section>
-
-      <section class="profile-section">
-        <h2>Account</h2>
-        <div>
-          <p class="profile-label">Your profile is private to your account.</p>
-          <button type="button" id="profile-sign-out">Sign out</button>
-          <p id="profile-account-status" role="alert"></p>
-        </div>
-      </section>
-    </div>
-  </main>
-</body>
+        <section class="profile-section profile-account">
+          <h2>Account</h2>
+          <div>
+            <p class="profile-label">
+              Your profile is private to your account.
+            </p>
+            <button type="button" id="profile-sign-out">Sign out</button>
+            <p id="profile-account-status" role="alert"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
 </html>

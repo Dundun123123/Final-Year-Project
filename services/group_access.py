@@ -17,7 +17,12 @@ CREATE TABLE IF NOT EXISTS note_owners (
     note_id TEXT PRIMARY KEY, user_id TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS course_groups (
-    group_id TEXT PRIMARY KEY, name TEXT NOT NULL, course TEXT NOT NULL
+    group_id TEXT PRIMARY KEY, name TEXT NOT NULL, course TEXT NOT NULL,
+    university TEXT NOT NULL DEFAULT '', major TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS group_invites (
+    group_id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS group_members (
     group_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL,
@@ -59,6 +64,10 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 CREATE TABLE IF NOT EXISTS credit_uploads (
     user_id TEXT NOT NULL, fingerprint TEXT NOT NULL, page_count INTEGER NOT NULL,
     PRIMARY KEY (user_id, fingerprint)
+);
+CREATE TABLE IF NOT EXISTS credit_shared_pages (
+    user_id TEXT NOT NULL, file_id TEXT NOT NULL, page INTEGER NOT NULL,
+    PRIMARY KEY (user_id, file_id, page)
 );
 CREATE TABLE IF NOT EXISTS credit_likes (
     owner_id TEXT NOT NULL, item_type TEXT NOT NULL, item_id TEXT NOT NULL, liker_id TEXT NOT NULL,

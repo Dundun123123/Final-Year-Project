@@ -1,0 +1,39 @@
+/* Public pages share the learning desk's paper, leaf and blue palette. */
+body.entry.product-page, body.entry.login-page { color-scheme:light; color:var(--island-ink); background:var(--island-canvas); font-family:"Trebuchet MS","Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+body.entry.product-page { background-image:linear-gradient(#dcece160 1px,transparent 1px),linear-gradient(90deg,#dcece160 1px,transparent 1px); background-size:26px 26px; }
+.product-nav,.entry-nav { background:#fff; border-color:var(--island-line); }
+.product-brand,.entry-brand { color:var(--island-ink); }
+.brand-seal,.entry-brand span { background:var(--island-green); color:#fff; box-shadow:4px 4px 0 #d4eadb; }
+.product-brand small { color:var(--island-muted); }
+.product-nav nav a { color:var(--island-muted); }
+.product-nav nav a.current { color:var(--island-green-deep); border-bottom-color:var(--island-green); }
+.nav-login,.entry-login { color:var(--island-green-deep); border-color:#a8d5b3; }
+.nav-login:hover,.entry-login:hover { background:var(--island-green-soft); }
+.hero-reader { background:#e5f5e9; border-color:#b4d9bf; box-shadow:14px 14px 0 #d9eadd; }
+.reader-top { background:#f8fdfa; border-bottom-color:#c4dfcc; color:var(--island-muted); }
+.hero-paper { color:var(--island-ink); }
+.paper-subject,.statement-index,.workflow-grid span { color:var(--island-green-deep); }
+.hero-paper h2,.hero-statement h1,.product-workflow>p,.workflow-grid h2 { color:var(--island-ink); }
+.paper-copy,.statement-copy,.workflow-grid p,.product-footer { color:var(--island-muted); }
+.formula { border-color:var(--island-line); color:var(--island-ink); }
+.selected-line { background:linear-gradient(transparent 37%,var(--island-yellow) 37%,var(--island-yellow) 86%,transparent 86%); }
+.annotation { background:#fff7df; border-left-color:var(--island-yellow); }
+.annotation span { color:#80600e; }
+.reader-badge { background:var(--island-green-deep); color:#fff; }
+.reader-controls { color:var(--island-muted); }
+.reader-controls button { border-color:#a9d4b5; color:var(--island-green-deep); }
+.product-cta,.entry-primary { background:var(--island-green); color:#fff; box-shadow:5px 5px 0 #c8e7d0; }
+.product-cta:hover,.entry-primary:hover { background:var(--island-green-deep); }
+.quiet-link,.product-footer a,.auth-toggle { color:var(--island-green-deep); }
+.hero-footnote { color:var(--island-muted); }
+.hero-footnote span:first-child { color:var(--island-green-deep); border-color:#a4d7b0; }
+.workflow-grid { border-top-color:var(--island-line); }
+.workflow-grid article { border-right-color:var(--island-line); }
+.product-footer { border-top-color:var(--island-line); }
+body.entry.login-page .login-wrap section { border-top-color:var(--island-green); }
+body.entry.login-page .login-wrap h1 { color:var(--island-ink); }
+body.entry.login-page .landing-note { color:var(--island-green-deep); }
+body.entry.login-page .login-wrap input { background:#fff; border-color:#bddbc6; color:var(--island-ink); }
+body.entry.login-page .login-wrap input:focus { outline-color:var(--island-green); }
+body.entry :focus-visible { outline:3px solid var(--island-blue); outline-offset:3px; }
+@media(max-width:900px){.workflow-grid article{border-right:0;border-bottom-color:var(--island-line)}}

@@ -4,16 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Courses | Knowledge Island</title>
-  <link rel="stylesheet" href="/static/courses.css">
-  <script defer src="/static/courses.js"></script>
+  <link rel="stylesheet" href="/static/courses.css?v=4">
+  <link rel="stylesheet" href="/static/island-playful.css?v=3">
+  <script defer src="/static/courses.js?v=3"></script>
+  <script defer src="/static/courses-i18n.js?v=2"></script>
 </head>
-<body>
+<body class="island-courses">
   <header class="course-top">
-    <a class="course-brand" href="/courses">Knowledge Island</a>
+    <a class="course-brand" href="/community">Knowledge Island</a>
     <nav aria-label="Main navigation">
       <a href="/courses" aria-current="page">Courses</a>
-      <a href="/groups">Groups &amp; credits</a>
+      <a href="/community">Note community</a>
     </nav>
+    <button type="button" class="course-language-toggle" id="course-language-toggle" aria-label="Switch language">EN</button>
     <details id="course-account" class="course-account">
       <summary aria-label="Account menu"><span id="course-initial" aria-hidden="true">A</span><img id="course-avatar" width="36" height="36" alt="" hidden></summary>
       <div class="account-menu">

@@ -1,0 +1,50 @@
+/* Quiet controls and compact reading space; keep color for actions and selection. */
+body.island-playful main > header {
+  background: #fff;
+  border-color: #dbe9e1;
+  border-radius: 14px;
+}
+body.island-playful main > header h1 {
+  font-size: 22px !important;
+  letter-spacing: 0 !important;
+}
+body.island-playful #workspace .chatcard,
+body.island-playful .pdf-overview {
+  box-shadow: none !important;
+  border-radius: 14px !important;
+}
+body.island-playful .chatcard .welcome {
+  padding: 35px 16px !important;
+}
+body.island-playful .welcome h2 {
+  font-size: 17px !important;
+}
+body.island-playful .welcome .examples button {
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+body.island-playful .workspace-pdf-tools button {
+  box-shadow: none !important;
+}
+body.island-playful .workspace-notes {
+  box-shadow: none;
+  border-radius: 14px;
+}
+body.island-playful .workspace-note {
+  box-shadow: none;
+}
+body.island-playful .workspace-note.on-page {
+  border-color: #c8e8d1;
+  background: #fff;
+}
+body.island-playful .pdf-overview .overview-file {
+  box-shadow: none !important;
+}
+body.island-playful .sidebottom .avatar {
+  background: #fff !important;
+  border: 1px solid #dbe9e1 !important;
+  box-shadow: none !important;
+}
+body.island-playful .sidebottom .avatar:hover {
+  background: #e8f7e9 !important;
+}

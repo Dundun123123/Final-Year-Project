@@ -3,8 +3,9 @@ const statusLine = select('#group-status');
 const detail = select('#group-detail');
 const emptyGroup = select('#group-empty');
 const createPanel = select('#create-panel');
-const labels = {publish: 'Published note', like: 'Received a like', unlock: 'Unlocked note', demo_order: 'Demo credits', pdf_pages: 'PDF upload reward', received_likes: 'Like reward'};
+const labels = {publish: 'Published note', like: 'Received a like', unlock: 'Unlocked note', demo_order: 'Starter credits', pdf_pages: 'PDF upload reward', shared_pages: 'Shared-page reward', received_likes: 'Like reward'};
 let selectedGroup = new URLSearchParams(location.search).get('group');
+const pendingInvite = new URLSearchParams(location.search).get('invite');
 let demoOrderId = null;
 let detailVersion = 0;
 let activePanel = "notes";
@@ -13,6 +14,15 @@ function escapeText(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
+}
+
+function inviteToken(value) {
+  const trimmed = value.trim();
+  try {
+    return new URL(trimmed).searchParams.get('invite') || trimmed;
+  } catch {
+    return trimmed;
+  }
 }
 
 function status(message, error = false) {
@@ -50,6 +60,14 @@ function setPending(button, operation) {
 async function refreshCredits() {
   const credits = await request('/credits');
   select('#credit-balance').textContent = credits.balance;
+  select('#credit-rules').textContent =
+    `Earn ${credits.rules.upload_reward} credits per ${credits.rules.pages_per_reward} uploaded PDF pages, ` +
+    `${credits.rules.shared_page_reward} per ${credits.rules.shared_pages_per_reward} distinct pages shared as notes, ` +
+    `and ${credits.rules.like_reward} per ${credits.rules.likes_per_reward} likes.`;
+  select('#credit-progress').textContent =
+    `Shared pages: ${credits.shared_pages} · Likes received: ${credits.received_likes}`;
+  select('#demo-order').disabled = !credits.demo_available;
+  select('#demo-order').textContent = credits.demo_available ? 'Claim 10 starter credits' : 'Starter credits claimed';
   select('#credit-ledger').innerHTML = credits.ledger.length ? credits.ledger.map(entry =>
     `<li><span>${escapeText(labels[entry.activity] || entry.activity)}</span>
       <time datetime="${escapeText(entry.created_at)}">${escapeText(new Date(entry.created_at).toLocaleString('en'))}</time>
@@ -68,7 +86,7 @@ async function refreshGroups() {
     button.type = 'button';
     button.dataset.groupId = group.group_id;
     button.className = 'course-switch';
-    button.innerHTML = `<span>${escapeText(group.name)}</span><small>${escapeText(group.course)}</small>`;
+    button.innerHTML = `<span>${escapeText(group.name)}</span><small>${escapeText([group.university, group.major, group.course].filter(Boolean).join(' · '))}</small>`;
     button.onclick = () => setPending(button, () => showGroup(group.group_id));
     list.append(button);
   }
@@ -84,9 +102,10 @@ async function refreshGroups() {
 
 function snapshotRow(snapshot) {
   const id = escapeText(snapshot.snapshot_id);
-  return `<article class="group-row">
+  return `<article class="group-row" data-snapshot-id="${id}">
     <strong>${escapeText(snapshot.file_name)} · Page ${snapshot.page}</strong>
     <p>${escapeText(snapshot.author)} · ${escapeText(snapshot.course)} · Version ${snapshot.version} · ${snapshot.likes} ${snapshot.likes === 1 ? 'like' : 'likes'}</p>
+    <p class="snapshot-price">${snapshot.price ? `${snapshot.price} credits · ${snapshot.accessible ? 'Unlocked' : 'Locked'}` : 'Free to read'}</p>
     <div class="row-actions">
       ${snapshot.accessible
         ? `<button type="button" data-open="${id}">Open note</button>`
@@ -135,7 +154,7 @@ async function showGroup(groupId) {
   if (admin) panels.push(['settings', 'Settings']);
   detail.innerHTML = `
     <header class="group-heading">
-      <p>${escapeText(group.course)}</p>
+      <p>${escapeText([group.university, group.major, group.course].filter(Boolean).join(' · '))}</p>
       <h2>${escapeText(group.name)}</h2>
     </header>
     <div class="group-tabs" role="group" aria-label="Group views">
@@ -155,15 +174,16 @@ async function showGroup(groupId) {
     </section>
     <section class="group-pane" id="group-panel-notes" data-group-panel="notes" hidden>
       <h3>Shared notes</h3>
-      ${notes.length ? `<details><summary>Publish a note</summary><form class="inline-form" data-publish>
-        <label>My notes <select name="note_id" required>${notes.map(note =>
+      <p class="quiet">这里只能发布你在学习工作台的 PDF 上保存过的笔记。想修改内容，请先到 <a href="/app">学习工作台</a> 的右侧笔记栏编辑，再发布新版本。</p>
+      ${notes.length ? `<details><summary>从工作台笔记中选择并发布</summary><form class="inline-form" data-publish>
+        <label>我记录的笔记 <select name="note_id" required>${notes.map(note =>
           `<option value="${escapeText(note.note_id)}">${escapeText(note.file_name)} · Page ${note.page} · ${escapeText(note.note_content.slice(0, 42))}</option>`
         ).join('')}</select></label>
         <label>Price in credits (0 is free) <input name="price" type="number" value="0" min="0" max="20" required></label>
         <button class="primary">Publish note</button>
       </form></details>` : ''}
       ${group.snapshots.map(snapshotRow).join('') || '<p class="quiet">No notes have been shared yet.</p>'}
-      ${notes.length ? '' : '<p class="quiet">Save a note in the PDF reader while signed in to publish it here.</p>'}
+      ${notes.length ? '' : '<p class="quiet">还没有可分享的笔记。请先在学习工作台的 PDF 上添加笔记。</p>'}
     </section>
     <section class="group-pane" id="group-panel-materials" data-group-panel="materials" hidden>
       <h3>Group materials</h3>
@@ -174,9 +194,15 @@ async function showGroup(groupId) {
       <h3>Group settings</h3>
       <form class="inline-form" data-settings>
         <label>Group name <input name="name" value="${escapeText(group.name)}" maxlength="80" required></label>
+        <label>University <input name="university" value="${escapeText(group.university)}" maxlength="120" required></label>
+        <label>Major <input name="major" value="${escapeText(group.major)}" maxlength="120" required></label>
         <label>Course <input name="course" value="${escapeText(group.course)}" maxlength="80" required></label>
         <button>Save changes</button>
       </form>
+      <h3>Invite classmates</h3>
+      <p class="quiet">Create a new link to replace the previous invitation.</p>
+      <button type="button" data-invite>Create invite link</button>
+      <div class="invite-result" hidden><input type="text" readonly aria-label="Group invite link"><button type="button" data-copy-invite>Copy link</button></div>
       <h3>Members</h3>
       <form class="inline-form" data-member>
         <label>Local username <input name="username" required minlength="2" maxlength="120"></label>
@@ -226,14 +252,28 @@ select('#create-group').onsubmit = event => {
   });
 };
 
+select('#join-group').onsubmit = event => {
+  event.preventDefault();
+  setPending(event.submitter, async () => {
+    const token = inviteToken(event.target.elements.invite.value);
+    const result = await request('/groups/join', 'POST', {token});
+    selectedGroup = result.group_id;
+    event.target.reset();
+    select('#join-panel').open = false;
+    history.replaceState(null, '', '/groups?group=' + encodeURIComponent(selectedGroup));
+    await refreshGroups();
+    status('You joined the course group.');
+  });
+};
+
 select('#demo-order').onclick = event => {
-  if (!confirm('Add 10 demo credits? No payment is required.')) return;
+  if (!confirm('Claim 10 one-time starter credits? No payment is required.')) return;
   setPending(event.currentTarget, async () => {
     demoOrderId ||= crypto.randomUUID();
-    await request('/credits/demo-orders', 'POST', {order_id: demoOrderId});
+    const result = await request('/credits/demo-orders', 'POST', {order_id: demoOrderId});
     demoOrderId = null;
     await refreshCredits();
-    status('10 demo credits added.');
+    status(result.granted ? '10 starter credits added.' : 'Starter credits were already claimed.');
   });
 };
 
@@ -311,9 +351,31 @@ detail.addEventListener('click', event => {
     showPanel(data.panelTab);
     return;
   }
+  if ('invite' in data) {
+    setPending(button, async () => {
+      const result = await request('/groups/' + encodeURIComponent(selectedGroup) + '/invite', 'POST');
+      const row = detail.querySelector('.invite-result');
+      row.querySelector('input').value = location.origin + '/groups?invite=' + encodeURIComponent(result.token);
+      row.hidden = false;
+      status('Invite link created. Share it with classmates in this course.');
+    });
+    return;
+  }
+  if ('copyInvite' in data) {
+    const link = detail.querySelector('.invite-result input').value;
+    setPending(button, async () => {
+      await navigator.clipboard.writeText(link);
+      status('Invite link copied.');
+    });
+    return;
+  }
   const groupId = selectedGroup;
   const groupPath = '/groups/' + encodeURIComponent(groupId);
-  if (data.unlock && !confirm(`Unlock this note for ${data.price} credits?`)) return;
+  if (data.unlock) {
+    const balance = Number(select('#credit-balance').textContent);
+    const price = Number(data.price);
+    if (!confirm(`Unlock this note for ${price} credits? Your balance will be ${balance - price}.`)) return;
+  }
   if ((data.withdraw || data.removeMaterial || data.removeMember) && !confirm('Confirm this action?')) return;
   if (!(data.open || data.unlock || data.like || data.likeMaterial || data.withdraw || data.removeMaterial || data.removeMember)) return;
 
@@ -330,9 +392,24 @@ detail.addEventListener('click', event => {
     if (data.removeMaterial) await request(groupPath + '/materials/' + encodeURIComponent(data.removeMaterial), 'DELETE');
     if (data.removeMember) await request(groupPath + '/members/' + encodeURIComponent(data.removeMember), 'DELETE');
     await refreshCredits();
-    if (selectedGroup === groupId) await showGroup(groupId);
+    if (selectedGroup === groupId) {
+      await showGroup(groupId);
+      if (data.unlock) {
+        const row = [...detail.querySelectorAll('[data-snapshot-id]')]
+          .find(item => item.dataset.snapshotId === data.unlock);
+        if (row) await openSnapshot(data.unlock, row.querySelector('.snapshot-text'));
+        status('Note unlocked. Your credits were charged once.');
+      }
+    }
   });
 });
+
+if (pendingInvite) {
+  select('#join-panel').open = true;
+  select('#join-group').elements.invite.value = location.href;
+  select('#group-sign-in-link').href =
+    '/login?next=groups&invite=' + encodeURIComponent(pendingInvite);
+}
 
 setPending(null, async () => {
   await refreshCredits();

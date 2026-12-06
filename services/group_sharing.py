@@ -3,6 +3,7 @@
 import base64
 import binascii
 import hashlib
+import secrets
 import struct
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
@@ -19,6 +20,7 @@ from services.credits import (
     credit_details,
     record_credit,
     reward_like,
+    reward_shared_page,
     reward_upload,
 )
 from services.group_access import end_session, require_user
@@ -33,6 +35,12 @@ MAX_PDF_BYTES = 50 * 1024 * 1024
 class GroupDetails(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     course: str = Field(min_length=1, max_length=80)
+    university: str = Field(default="", max_length=120)
+    major: str = Field(default="", max_length=120)
+
+
+class JoinGroupIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
 
 
 class MemberIn(BaseModel):
@@ -121,9 +129,10 @@ def _can_open(connection, snapshot, user_id):
 
 def _details(data):
     name, course = data.name.strip(), data.course.strip()
-    if not name or not course:
-        raise HTTPException(422, "Enter a group name and course.")
-    return name, course
+    university, major = data.university.strip(), data.major.strip()
+    if not all((name, university, major, course)):
+        raise HTTPException(422, "Enter a group name, university, major, and course.")
+    return name, course, university, major
 
 
 def _eligible_chunks(connection, group_id, user_id, course):
@@ -236,10 +245,16 @@ def create_group_router(
     @router.post("/credits/demo-orders")
     def demo_order(data: DemoOrderIn, request: Request):
         with access(request, write=True) as (c, user_id):
-            record_credit(
-                c, user_id, DEMO_ORDER_CREDITS, "demo_order", str(data.order_id)
+            claimed = (
+                c.execute(
+                    "SELECT 1 FROM credit_ledger WHERE user_id=? AND activity='demo_order' LIMIT 1",
+                    (user_id,),
+                ).fetchone()
+                is not None
             )
-            return {"balance": credit_balance(c, user_id)}
+            if not claimed:
+                record_credit(c, user_id, DEMO_ORDER_CREDITS, "demo_order", "starter")
+            return {"balance": credit_balance(c, user_id), "granted": not claimed}
 
     @router.get("/groups")
     def groups(request: Request):
@@ -253,11 +268,13 @@ def create_group_router(
 
     @router.post("/groups", status_code=201)
     def create_group(data: GroupDetails, request: Request):
-        name, course = _details(data)
+        name, course, university, major = _details(data)
         group_id = str(uuid4())
         with access(request, write=True) as (c, user_id):
             c.execute(
-                "INSERT INTO course_groups VALUES (?,?,?)", (group_id, name, course)
+                "INSERT INTO course_groups (group_id, name, course, university, major) "
+                "VALUES (?,?,?,?,?)",
+                (group_id, name, course, university, major),
             )
             c.execute(
                 "INSERT INTO group_members VALUES (?,?,'admin')", (group_id, user_id)
@@ -266,14 +283,46 @@ def create_group_router(
 
     @router.put("/groups/{group_id}")
     def update_group(group_id: str, data: GroupDetails, request: Request):
-        name, course = _details(data)
+        name, course, university, major = _details(data)
         with access(request, write=True) as (c, user_id):
             _membership(c, group_id, user_id, admin=True)
             c.execute(
-                "UPDATE course_groups SET name=?, course=? WHERE group_id=?",
-                (name, course, group_id),
+                "UPDATE course_groups SET name=?, course=?, university=?, major=? "
+                "WHERE group_id=?",
+                (name, course, university, major, group_id),
             )
         return {"updated": True}
+
+    @router.post("/groups/{group_id}/invite")
+    def create_invite(group_id: str, request: Request):
+        token = secrets.token_urlsafe(32)
+        digest = hashlib.sha256(token.encode()).hexdigest()
+        with access(request, write=True) as (c, user_id):
+            _membership(c, group_id, user_id, admin=True)
+            c.execute(
+                "INSERT INTO group_invites (group_id, token_hash, created_at) "
+                "VALUES (?,?,?) ON CONFLICT(group_id) DO UPDATE SET "
+                "token_hash=excluded.token_hash, created_at=excluded.created_at",
+                (group_id, digest, _now()),
+            )
+        return {"token": token}
+
+    @router.post("/groups/join")
+    def join_group(data: JoinGroupIn, request: Request):
+        digest = hashlib.sha256(data.token.encode()).hexdigest()
+        with access(request, write=True) as (c, user_id):
+            group = c.execute(
+                "SELECT g.group_id FROM course_groups g JOIN group_invites i "
+                "USING(group_id) WHERE i.token_hash=?",
+                (digest,),
+            ).fetchone()
+            if group is None:
+                raise HTTPException(404, "This invitation link is no longer valid.")
+            c.execute(
+                "INSERT OR IGNORE INTO group_members VALUES (?,?,'member')",
+                (group["group_id"], user_id),
+            )
+            return {"group_id": group["group_id"]}
 
     @router.post("/groups/{group_id}/members")
     def add_member(group_id: str, data: MemberIn, request: Request):
@@ -419,6 +468,7 @@ def create_group_router(
                     _now(),
                 ),
             )
+            reward_shared_page(c, user_id, note["file_id"], note["page"])
         return {"snapshot_id": snapshot_id, "version": version}
 
     @router.get("/snapshots/{snapshot_id}")

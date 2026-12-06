@@ -2,6 +2,7 @@
 
 import hashlib
 import inspect
+from contextlib import closing
 from pathlib import Path
 
 from prompts.markdown_prompts import (
@@ -95,7 +96,7 @@ def update_second_markdown(
     user_id: str | None = None,
 ) -> str:
     """Regenerate second_markdown after every saved PDF annotation."""
-    with db_connect() as connection:
+    with closing(db_connect()) as connection:
         notes = [
             dict(row)
             for row in connection.execute(

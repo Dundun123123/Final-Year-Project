@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 from typing import Annotated
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -24,9 +24,13 @@ from prompts.screenshot_prompts import (
     DEFAULT_SCREENSHOT_QUESTION,
     SCREENSHOT_SYSTEM_PROMPT,
 )
+from services.auth import create_auth_router
+from services.classroom_notes import create_classroom_router
+from services.community import SCHEMA as COMMUNITY_SCHEMA
+from services.community import create_community_router
 from services.credits import reward_upload
 from services.group_access import SCHEMA as GROUP_SCHEMA
-from services.group_access import session_user, start_session
+from services.group_access import session_user
 from services.group_sharing import create_group_router
 from services.hybrid_retrieval import HybridRetriever, retrieve_for_chat
 from services.llm_gateway import call_deepseek, make_deepseek_model
@@ -37,6 +41,7 @@ from services.markdown_pipeline import (
     update_second_markdown,
 )
 from services.note_audio import transcribe_note_recording
+from services.note_management import create_note_management_router
 from services.pdf_extractor import extract_pdf
 from services.rag_chain import (
     answer_from_documents,
@@ -44,6 +49,7 @@ from services.rag_chain import (
     citations_from_documents,
 )
 from services.translation import translate_selection, translate_text
+from services.web_pages import create_web_router
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +116,16 @@ def init_db():
         CREATE TABLE IF NOT EXISTS first_markdown_cache (source_hash TEXT, prompt_hash TEXT, model_name TEXT, subject TEXT, markdown_content TEXT, created_at TEXT, PRIMARY KEY(source_hash, prompt_hash, model_name, subject));
         """)
         c.executescript(GROUP_SCHEMA)
+        c.executescript(COMMUNITY_SCHEMA)
         c.execute("BEGIN IMMEDIATE")
+        group_columns = {
+            row[1] for row in c.execute("PRAGMA table_info(course_groups)")
+        }
+        for name in ("university", "major"):
+            if name not in group_columns:
+                c.execute(
+                    f"ALTER TABLE course_groups ADD COLUMN {name} TEXT NOT NULL DEFAULT ''"
+                )
         profile_columns = {
             row[1] for row in c.execute("PRAGMA table_info(user_profiles)")
         }
@@ -178,50 +193,9 @@ class TranslateIn(BaseModel):
     page: int | None = None
 
 
-@app.get("/")
-def home():
-    return RedirectResponse("/main", status_code=307)
+app.include_router(create_web_router(ROOT / "static"))
 
-
-@app.get("/main")
-def product_page():
-    return FileResponse(ROOT / "static" / "landing.html")
-
-
-@app.get("/login")
-def login_page():
-    return FileResponse(ROOT / "static" / "login.html")
-
-
-@app.get("/courses")
-def courses_page():
-    return FileResponse(ROOT / "static" / "courses.html")
-
-
-@app.get("/profile")
-def profile_page():
-    return FileResponse(ROOT / "static" / "profile.html")
-
-
-@app.get("/groups")
-def groups_page():
-    return FileResponse(ROOT / "static" / "groups.html")
-
-
-@app.get("/app")
-def app_page():
-    return FileResponse(ROOT / "static" / "index.html")
-
-
-class AuthIn(BaseModel):
-    username: str
-    password: str
-
-
-def password_digest(password: str) -> str:
-    return hashlib.pbkdf2_hmac(
-        "sha256", password.encode("utf-8"), b"course-kb-local-v1", 120000
-    ).hex()
+app.include_router(create_community_router(db))
 
 
 def current_model_name() -> str:
@@ -230,40 +204,7 @@ def current_model_name() -> str:
     return saved["value"] if saved else os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
 
 
-@app.post("/api/auth/register")
-def register(data: AuthIn, request: Request, response: Response):
-    username = data.username.strip()
-    if len(username) < 2 or len(data.password) < 6:
-        raise HTTPException(400, "用户名至少 2 个字符，密码至少 6 个字符")
-    user_id = str(uuid.uuid4())
-    try:
-        with db() as c:
-            c.execute(
-                "INSERT INTO users VALUES (?,?,?,?)",
-                (
-                    user_id,
-                    username,
-                    password_digest(data.password),
-                    datetime.now().isoformat(),
-                ),
-            )
-            start_session(c, request, response, user_id)
-    except sqlite3.IntegrityError as exc:
-        raise HTTPException(409, "该用户名已存在，请直接登录") from exc
-    return {"username": username, "message": "本地账号已创建"}
-
-
-@app.post("/api/auth/login")
-def login(data: AuthIn, request: Request, response: Response):
-    with db() as c:
-        user = c.execute(
-            "SELECT user_id, username, password_hash FROM users WHERE username=?",
-            (data.username.strip(),),
-        ).fetchone()
-        if not user or user["password_hash"] != password_digest(data.password):
-            raise HTTPException(401, "用户名或密码不正确")
-        start_session(c, request, response, user["user_id"])
-    return {"username": user["username"], "message": "登录成功"}
+app.include_router(create_auth_router(db))
 
 
 @app.post("/api/upload")
@@ -494,12 +435,13 @@ def render_pdf_page(file_id: str, page: int, request: Request):
         raise HTTPException(404, "文件不存在")
     with db() as c:
         highlights = c.execute(
-            "SELECT x0,y0,x1,y1 FROM notes JOIN note_owners USING(note_id) "
-            "WHERE file_id=? AND page=? AND user_id=?",
+            "SELECT n.x0,n.y0,n.x1,n.y1 FROM notes n "
+            "LEFT JOIN note_owners o USING(note_id) "
+            "WHERE n.file_id=? AND n.page=? AND n.x0 IS NOT NULL AND n.y0 IS NOT NULL "
+            "AND n.x1 IS NOT NULL AND n.y1 IS NOT NULL AND (o.user_id=? OR o.user_id IS NULL)",
             (file_id, page, session_user(c, request)),
         ).fetchall()
-    annotated_path = ANNOTATED / f"{file_id}.pdf"
-    doc = fitz.open(annotated_path if annotated_path.exists() else row["pdf_path"])
+    doc = fitz.open(row["pdf_path"])
     if page < 1 or page > len(doc):
         doc.close()
         raise HTTPException(404, "页码不存在")
@@ -638,6 +580,18 @@ def create_note(data: NoteIn, request: Request):
         "second_markdown_status": second_status,
         "message": "笔记已同步到 PDF，并更新 second_markdown",
     }
+
+
+app.include_router(
+    create_note_management_router(
+        db, SECOND_MARKDOWN, update_second_markdown, deepseek, retriever
+    )
+)
+app.include_router(
+    create_classroom_router(
+        db, SECOND_MARKDOWN, update_second_markdown, deepseek, retriever
+    )
+)
 
 
 def rewrite_rag_query(question: str) -> str | None:

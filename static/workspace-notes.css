@@ -1,0 +1,163 @@
+/* A notebook margin beside the reading desk. */
+#workspace .rightcol {
+  min-width: 0;
+}
+.workspace-notes {
+  background: #fff;
+  border: 2px solid #bce7cc;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 5px 0 #d4eadb;
+  color: #183c38;
+}
+.workspace-notes header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 16px 12px;
+  background: #e8f8ed;
+  border-bottom: 1px solid #d0ecd8;
+}
+.workspace-notes h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  color: #214734;
+}
+.workspace-notes header p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #5b7968;
+}
+#workspaceNoteCount {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #58b76b;
+  color: #fff;
+  font-weight: 800;
+}
+.workspace-notes-list {
+  padding: 10px;
+  max-height: 450px;
+  overflow: auto;
+}
+.workspace-notes-empty {
+  margin: 0;
+  padding: 15px 10px;
+  color: #527363;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.workspace-note {
+  padding: 12px;
+  margin-bottom: 9px;
+  border: 1px solid #d9e7df;
+  border-radius: 13px;
+  background: #fff;
+}
+.workspace-note:last-child {
+  margin-bottom: 0;
+}
+.workspace-note.on-page {
+  border-color: #55b66a;
+  box-shadow: inset 4px 0 #58b76b;
+  background: #f8fff9;
+}
+.workspace-note-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.workspace-note-page {
+  border: 0;
+  background: #dff4e5;
+  border-radius: 7px;
+  padding: 5px 8px;
+  color: #236c3b;
+  font-weight: 700;
+  cursor: pointer;
+}
+.workspace-note-top small {
+  color: #81958b;
+  font-size: 11px;
+}
+.workspace-note-source {
+  margin: 10px 0 5px;
+  color: #6b8679;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.workspace-note-body {
+  margin: 0;
+  color: #173e32;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.workspace-note-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.workspace-note-actions button {
+  border: 1px solid #b9d9c4;
+  background: #f2faf4;
+  color: #256a3c;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.workspace-note-actions [data-delete-note] {
+  border-color: #f2d2ce;
+  color: #ad443d;
+  background: #fff8f7;
+}
+.workspace-note-actions .workspace-note-save {
+  background: #58b76b;
+  border-color: #58b76b;
+  color: #fff;
+}
+.workspace-note-editor {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  margin-top: 9px;
+  border: 2px solid #58b76b;
+  border-radius: 9px;
+  padding: 8px;
+  color: #163d33;
+  background: #fff;
+  font: 13px/1.5 inherit;
+  resize: vertical;
+}
+.workspace-notes-help {
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid #e0ece4;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #5f7d6b;
+}
+.workspace-note button:focus-visible,
+.workspace-note-editor:focus-visible {
+  outline: 3px solid #ffcb56;
+  outline-offset: 2px;
+}
+@media (max-width: 850px) {
+  .workspace-notes-list {
+    max-height: 300px;
+  }
+}

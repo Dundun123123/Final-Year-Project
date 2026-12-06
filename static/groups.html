@@ -4,14 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Group Share &amp; Credits | Knowledge Island</title>
-  <link rel="stylesheet" href="/static/groups.css?v=workspace">
-  <script src="/static/groups.js?v=profile-credits" defer></script>
+  <link rel="stylesheet" href="/static/groups.css?v=ui-4">
+  <link rel="stylesheet" href="/static/island-playful.css?v=3">
+  <script src="/static/groups.js?v=collaboration-2" defer></script>
+  <script src="/static/profile-i18n.js?v=collaboration-4" defer></script>
 </head>
-<body>
+<body class="island-groups">
   <header class="site-header">
     <div class="site-header-inner">
       <a class="wordmark" href="/app">Knowledge Island</a>
-      <a class="workspace-link" href="/app">Back to workspace</a>
+      <div class="group-header-actions"><button type="button" data-lang-toggle class="group-lang-toggle">EN</button><a class="workspace-link" href="/app">Back to workspace</a></div>
     </div>
   </header>
   <main>
@@ -20,7 +22,7 @@
     <section id="group-login" class="login-card" hidden>
       <h2>Sign in to continue</h2>
       <p>Use your local account to view course groups and credits.</p>
-      <a class="button primary" href="/login">Sign in</a>
+      <a class="button primary" id="group-sign-in-link" href="/login?next=groups">Sign in</a>
     </section>
     <div id="group-dashboard" class="dashboard" hidden>
       <aside class="group-rail">
@@ -31,16 +33,26 @@
             <summary>Create group</summary>
             <form id="create-group" class="stacked-form">
               <label>Group name <input name="name" required maxlength="80"></label>
+              <label>University <input name="university" required maxlength="120" placeholder="Your university"></label>
+              <label>Major <input name="major" required maxlength="120" placeholder="Your major"></label>
               <label>Course <input name="course" required maxlength="80"></label>
               <button class="primary">Create group</button>
+            </form>
+          </details>
+          <details class="create-panel" id="join-panel">
+            <summary>Join with invite link</summary>
+            <form id="join-group" class="stacked-form">
+              <label>Invite link or code <input name="invite" required autocomplete="off" placeholder="Paste your classmate's link"></label>
+              <button class="primary">Join group</button>
             </form>
           </details>
         </section>
         <section class="credit-panel">
           <h2>Credit balance</h2>
           <p class="balance"><strong id="credit-balance">0</strong> credits</p>
-          <p class="credit-rules">Earn 10 credits per 5 uploaded PDF pages and 5 credits per 10 likes across PDFs and notes.</p>
-          <button type="button" id="demo-order">Add 10 demo credits</button>
+          <p class="credit-rules" id="credit-rules">Earn credits from course work and likes.</p>
+          <p class="credit-progress" id="credit-progress"></p>
+          <button type="button" id="demo-order">Claim 10 starter credits</button>
           <details>
             <summary>Credit history</summary>
             <ul id="credit-ledger" class="ledger"></ul>

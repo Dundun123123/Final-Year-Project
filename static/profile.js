@@ -123,18 +123,21 @@
     const joined = dateLabel(profile.created_at);
     page.querySelector('#profile-joined').textContent = joined ? ` · Joined ${joined}` : '';
     page.querySelector('#profile-username').textContent = profile.username;
-    const {balance, uploaded_pages, received_likes, ledger, rules} = profile.credits;
+    const {balance, uploaded_pages, shared_pages, received_likes, ledger, rules} = profile.credits;
     page.querySelector('#profile-credit-balance').textContent = balance;
     page.querySelector('#credit-upload-rule').textContent =
       `Earn ${rules.upload_reward} credits for every ${rules.pages_per_reward} PDF pages you upload.`;
     page.querySelector('#credit-like-rule').textContent =
       `Earn ${rules.like_reward} credits for every ${rules.likes_per_reward} likes from other members across PDFs and notes.`;
     page.querySelector('#profile-credit-progress').textContent =
-      `Next reward: ${uploaded_pages % rules.pages_per_reward}/${rules.pages_per_reward} pages · ${received_likes % rules.likes_per_reward}/${rules.likes_per_reward} likes`;
+      `Next reward: ${uploaded_pages % rules.pages_per_reward}/${rules.pages_per_reward} uploaded pages · ` +
+      `${shared_pages % rules.shared_pages_per_reward}/${rules.shared_pages_per_reward} shared pages · ` +
+      `${received_likes % rules.likes_per_reward}/${rules.likes_per_reward} likes`;
     const credits = page.querySelector('#profile-ledger');
     const activityNames = {
-      pdf_pages: 'PDF upload reward', received_likes: 'Like reward', unlock: 'Note unlocked',
-      publish: 'Note published', like: 'Like received', demo_order: 'Demo credits'
+      pdf_pages: 'PDF upload reward', shared_pages: 'Shared-page reward',
+      received_likes: 'Like reward', unlock: 'Note unlocked',
+      publish: 'Note published', like: 'Like received', demo_order: 'Demo credits', community_unlock: 'Community note unlocked'
     };
     credits.replaceChildren(...ledger.map(entry => {
       const item = document.createElement('li');
@@ -162,8 +165,12 @@
     }));
     page.querySelector('#profile-no-groups').hidden = profile.groups.length > 0;
     const notes = profile.notes_saved ?? 0;
+    page.querySelector('#profile-stat-notes').textContent = notes;
+    page.querySelector('#profile-stat-pages').textContent = uploaded_pages;
+    page.querySelector('#profile-stat-groups').textContent = profile.groups.length;
     page.querySelector('#profile-activity-summary').textContent = `${notes} notes saved · ${uploaded_pages} PDF pages credited`;
     const sharedNotes = profile.recent_shared_notes || [];
+    page.querySelector('#profile-stat-shares').textContent = sharedNotes.length;
     page.querySelector('#profile-no-shares').hidden = sharedNotes.length > 0;
     page.querySelector('#profile-shares').replaceChildren(...sharedNotes.map(note => {
       const item = document.createElement('li');
