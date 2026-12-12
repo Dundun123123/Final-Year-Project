@@ -2,6 +2,8 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="only light">
+    <link rel="stylesheet" href="/static/appearance.css?v=link-buttons">
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <title>知屿 · 课程学习知识库</title>
     <link
@@ -9,32 +11,22 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2316a394' d='M10 9h33a11 11 0 0 1 11 11v35H21A11 11 0 0 0 10 44z'/%3E%3Cpath fill='white' d='M20 20h23v4H20zm0 9h23v4H20zm0 9h16v4H20z'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="/static/workspace/styles.css?v=refactor-1" />
+    <link rel="stylesheet" href="/static/workspace/panels.css?v=slide" />
   </head>
   <body class="island-playful">
     <button class="language-toggle app-language" data-lang-toggle type="button">
       EN
     </button>
-    <aside>
+    <aside id="desk-navigation">
       <div class="brand">
         <span>知</span><b>知屿</b><small>KNOWLEDGE ISLAND</small>
       </div>
       <nav>
         <button class="nav active" data-page="workspace">◈　学习工作台</button
         ><button class="nav" data-page="library">▣　我的知识库</button
-        ><a
-          class="nav group-nav-link"
-          href="/community"
-          style="text-decoration: none"
-          >◇　笔记社区</a
-        ><a class="nav" href="/courses" style="text-decoration: none"
-          >◫　我的课程</a
         >
       </nav>
       <div class="sidebottom">
-        <div class="tip">
-          <i>✦</i>
-          <p><b>本地优先</b><br />资料与对话保存在当前电脑</p>
-        </div>
         <a
           href="/profile"
           class="avatar"
@@ -57,6 +49,12 @@
           <h1 id="headline">学习工作台</h1>
         </div>
         <div class="topactions">
+          <div class="desk-destination-links" aria-label="Course destinations">
+            <a class="link-button" href="/courses">我的课程</a>
+            <a class="link-button" href="/community">笔记社区</a>
+          </div>
+          <button type="button" class="desk-rail-toggle" id="desk-nav-toggle" aria-controls="desk-navigation" aria-expanded="true">‹ 导航</button>
+          <button type="button" class="desk-rail-toggle" id="desk-right-toggle" aria-controls="desk-right-rail" aria-expanded="true">资料 ›</button>
           <button class="outline" onclick="showUpload()">＋ 上传课件</button
           ><button class="round" title="设置">⚙</button>
         </div>
@@ -155,16 +153,17 @@
 
     <script src="/static/note-audio.js"></script>
     <script src="/static/workspace/core.js?v=1"></script>
-    <script src="/static/workspace/library.js?v=1"></script>
+    <script src="/static/workspace/library.js?v=link-buttons"></script>
     <script src="/static/workspace/chat.js?v=1"></script>
     <script src="/static/workspace/reader.js?v=1"></script>
     <script src="/static/workspace/annotations.js?v=1"></script>
-    <script src="/static/workspace/desk.js?v=1"></script>
-    <script src="/static/workspace-notes.js?v=2"></script>
+    <script src="/static/workspace/desk.js?v=panels"></script>
+    <script src="/static/workspace/panels.js?v=slide"></script>
+    <script src="/static/workspace-notes.js?v=link-buttons"></script>
     <script src="/static/classroom-recording.js?v=2"></script>
     <script src="/static/app.js?v=refactor-1"></script>
     <script src="/static/lang.js?v=refactor-1"></script>
     <script src="/static/controls.js?v=refactor-1"></script>
-    <script src="/static/profile.js?v=collaboration-3"></script>
+    <script src="/static/profile.js?v=credit-admin"></script>
   </body>
 </html>

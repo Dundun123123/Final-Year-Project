@@ -4,12 +4,13 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from services.credits import (
     credit_balance,
     record_credit,
+    reward_download,
     reward_like,
     reward_shared_page,
 )
@@ -25,6 +26,7 @@ CREATE TABLE IF NOT EXISTS community_pages (
     book_id TEXT NOT NULL, position INTEGER NOT NULL, source_page INTEGER NOT NULL,
     content TEXT NOT NULL, PRIMARY KEY(book_id, position)
 );
+CREATE TABLE IF NOT EXISTS community_moderation (book_id TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS community_unlocks (
     book_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY(book_id,user_id)
 );
@@ -36,7 +38,7 @@ CREATE TABLE IF NOT EXISTS community_likes (
 
 class PublishBook(BaseModel):
     title: str = Field(min_length=1, max_length=120)
-    group_id: str
+    group_id: str = ""
     note_ids: list[str] = Field(min_length=1, max_length=200)
     price: int = Field(ge=1, le=10000)
 
@@ -52,7 +54,9 @@ def create_community_router(db):
 
     def book(c, book_id):
         row = c.execute(
-            "SELECT * FROM community_books WHERE book_id=? AND withdrawn=0", (book_id,)
+            "SELECT * FROM community_books b WHERE book_id=? AND withdrawn=0 "
+            "AND NOT EXISTS(SELECT 1 FROM community_moderation m WHERE m.book_id=b.book_id)",
+            (book_id,),
         ).fetchone()
         if not row:
             raise HTTPException(404, "Note collection unavailable")
@@ -84,8 +88,9 @@ def create_community_router(db):
                 (SELECT COUNT(*) FROM community_likes x WHERE x.book_id=b.book_id) likes,
                 (SELECT content FROM community_pages x WHERE x.book_id=b.book_id AND position=1) cover
                 FROM community_books b JOIN users u ON u.user_id=b.author_id
-                LEFT JOIN user_profiles p ON p.user_id=b.author_id JOIN course_groups g USING(group_id)
-                WHERE b.withdrawn=0 ORDER BY b.created_at DESC""").fetchall()
+                LEFT JOIN user_profiles p ON p.user_id=b.author_id LEFT JOIN course_groups g USING(group_id)
+                WHERE b.withdrawn=0 AND NOT EXISTS(SELECT 1 FROM community_moderation m WHERE m.book_id=b.book_id)
+                ORDER BY b.created_at DESC""").fetchall()
             return [
                 {
                     **dict(r),
@@ -125,7 +130,7 @@ def create_community_router(db):
                 "SELECT g.* FROM course_groups g JOIN group_members m USING(group_id) WHERE g.group_id=? AND m.user_id=?",
                 (data.group_id, user),
             ).fetchone()
-            if not group:
+            if data.group_id and not group:
                 raise HTTPException(403, "Join the course group first")
             ids = list(dict.fromkeys(data.note_ids))
             sql = ",".join("?" for _ in ids)
@@ -136,10 +141,11 @@ def create_community_router(db):
             if (
                 len(notes) != len(ids)
                 or len({n["file_id"] for n in notes}) != 1
-                or any(n["subject"] != group["course"] for n in notes)
+                or (group and any(n["subject"] != group["course"] for n in notes))
             ):
                 raise HTTPException(
-                    400, "Choose your own notes from one PDF in this group's course"
+                    400,
+                    "Choose your own notes from one PDF, and select a matching group if needed",
                 )
             if not data.title.strip():
                 raise HTTPException(400, "Enter a title")
@@ -151,7 +157,7 @@ def create_community_router(db):
                     user,
                     data.group_id,
                     data.title.strip(),
-                    group["course"],
+                    notes[0]["subject"],
                     data.price,
                     datetime.now(UTC).isoformat(),
                 ),
@@ -187,6 +193,39 @@ def create_community_router(db):
                 "price": row["price"],
                 "balance": credit_balance(c, user),
             }
+
+    @router.post("/books/{book_id}/download")
+    def download(book_id: str, request: Request):
+        with access(request, True) as (c, user):
+            row = book(c, book_id)
+            pages = c.execute(
+                "SELECT source_page,content FROM community_pages WHERE book_id=? ORDER BY position",
+                (book_id,),
+            ).fetchall()
+            if len(pages) > 5 and not allowed(c, row, user):
+                raise HTTPException(403, "Unlock all pages before downloading")
+            contents = (
+                row["title"]
+                + "\n\n"
+                + "\n\n".join(
+                    f"Source page {page['source_page']}\n{page['content']}"
+                    for page in pages
+                )
+            )
+            earned = (
+                0
+                if row["author_id"] == user
+                else reward_download(c, user, book_id, len(pages))
+            )
+        return Response(
+            contents,
+            media_type="text/plain",
+            headers={
+                "Content-Disposition": "attachment; filename=notes.txt",
+                "Cache-Control": "private, no-store",
+                "X-Credits-Earned": str(earned),
+            },
+        )
 
     @router.post("/books/{book_id}/unlock")
     def unlock(book_id: str, request: Request):

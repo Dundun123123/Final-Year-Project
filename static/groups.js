@@ -3,7 +3,7 @@ const statusLine = select('#group-status');
 const detail = select('#group-detail');
 const emptyGroup = select('#group-empty');
 const createPanel = select('#create-panel');
-const labels = {publish: 'Published note', like: 'Received a like', unlock: 'Unlocked note', demo_order: 'Starter credits', pdf_pages: 'PDF upload reward', shared_pages: 'Shared-page reward', received_likes: 'Like reward'};
+const labels = {publish: 'Published note', like: 'Received a like', unlock: 'Unlocked note', demo_order: 'Starter credits', pdf_pages: 'PDF upload reward', shared_pages: 'Shared-page reward', downloaded_pages: 'Download reward', received_likes: 'Like reward'};
 let selectedGroup = new URLSearchParams(location.search).get('group');
 const pendingInvite = new URLSearchParams(location.search).get('invite');
 let demoOrderId = null;
@@ -62,7 +62,7 @@ async function refreshCredits() {
   select('#credit-balance').textContent = credits.balance;
   select('#credit-rules').textContent =
     `Earn ${credits.rules.upload_reward} credits per ${credits.rules.pages_per_reward} uploaded PDF pages, ` +
-    `${credits.rules.shared_page_reward} per ${credits.rules.shared_pages_per_reward} distinct pages shared as notes, ` +
+    `${credits.rules.shared_page_reward} per ${credits.rules.shared_pages_per_reward} distinct pages shared as notes, ${credits.rules.download_page_reward} per ${credits.rules.download_pages_per_reward} note pages downloaded, ` +
     `and ${credits.rules.like_reward} per ${credits.rules.likes_per_reward} likes.`;
   select('#credit-progress').textContent =
     `Shared pages: ${credits.shared_pages} · Likes received: ${credits.received_likes}`;
@@ -125,7 +125,7 @@ function materialUrl(groupId, sourceId) {
 function materialRow(groupId, material, admin) {
   const id = escapeText(material.source_id);
   return `<article class="group-row">
-    <a href="${materialUrl(groupId, material.source_id)}" target="_blank" rel="noopener">${escapeText(material.file_name)}</a>
+    <a class="link-button" href="${materialUrl(groupId, material.source_id)}" target="_blank" rel="noopener">${escapeText(material.file_name)}</a>
     · Version ${material.version}
     · ${material.likes ?? 0} ${material.likes === 1 ? 'like' : 'likes'}
     ${material.can_like && !material.liked
@@ -174,7 +174,7 @@ async function showGroup(groupId) {
     </section>
     <section class="group-pane" id="group-panel-notes" data-group-panel="notes" hidden>
       <h3>Shared notes</h3>
-      <p class="quiet">这里只能发布你在学习工作台的 PDF 上保存过的笔记。想修改内容，请先到 <a href="/app">学习工作台</a> 的右侧笔记栏编辑，再发布新版本。</p>
+      <p class="quiet">这里只能发布你在学习工作台的 PDF 上保存过的笔记。想修改内容，请先到 <a class="link-button" href="/app">学习工作台</a> 的右侧笔记栏编辑，再发布新版本。</p>
       ${notes.length ? `<details><summary>从工作台笔记中选择并发布</summary><form class="inline-form" data-publish>
         <label>我记录的笔记 <select name="note_id" required>${notes.map(note =>
           `<option value="${escapeText(note.note_id)}">${escapeText(note.file_name)} · Page ${note.page} · ${escapeText(note.note_content.slice(0, 42))}</option>`
@@ -313,6 +313,7 @@ detail.addEventListener('submit', event => {
           row.append(content);
         } else {
           const link = document.createElement('a');
+          link.classList.add("link-button");
           link.href = materialUrl(groupId, evidence.source_id) + '#page=' + evidence.page;
           link.target = '_blank';
           link.rel = 'noopener';

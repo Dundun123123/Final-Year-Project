@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+    <meta name="color-scheme" content="only light">
+    <link rel="stylesheet" href="/static/appearance.css?v=link-buttons">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Courses | Knowledge Island</title>
   <link rel="stylesheet" href="/static/courses.css?v=4">
@@ -13,8 +15,8 @@
   <header class="course-top">
     <a class="course-brand" href="/community">Knowledge Island</a>
     <nav aria-label="Main navigation">
-      <a href="/courses" aria-current="page">Courses</a>
-      <a href="/community">Note community</a>
+      <a class="link-button" href="/courses" aria-current="page">Courses</a>
+      <a class="link-button" href="/community">Note community</a>
     </nav>
     <button type="button" class="course-language-toggle" id="course-language-toggle" aria-label="Switch language">EN</button>
     <details id="course-account" class="course-account">
@@ -22,10 +24,10 @@
       <div class="account-menu">
         <div id="course-identity" hidden>
           <strong id="course-name"></strong>
-          <a href="/profile">View profile</a>
+          <a class="link-button" href="/profile">View profile</a>
           <button type="button" id="course-signout">Sign out</button>
         </div>
-        <a href="/login" id="course-signin">Sign in</a>
+        <a class="link-button" href="/login" id="course-signin">Sign in</a>
         <p id="account-error" role="alert" hidden></p>
       </div>
     </details>

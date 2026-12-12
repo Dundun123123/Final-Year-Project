@@ -19,7 +19,7 @@ body.island-playful,
 body.island-courses,
 body.island-groups,
 body.island-profile {
-  color-scheme: light;
+  color-scheme: only light;
   background: var(--island-canvas);
   color: var(--island-ink);
   font-family: "Trebuchet MS", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;

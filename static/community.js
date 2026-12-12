@@ -97,9 +97,35 @@ async function read(id) {
       ? ""
       : `<div class="locked">${t("剩余笔记需要积分解锁", "Remaining pages require credits")} · ${result.page_count - 5} ${t("页", "pages")}</div>`);
   $("#reader-actions").innerHTML = result.full_access
-    ? ""
+    ? `<button id="download-notes" class="primary">${t("下载笔记", "Download notes")}</button><p id="download-status" role="status"></p>`
     : `<button id="unlock" class="primary">${t("解锁全文", "Unlock all pages")} · ◆ ${result.price}</button><p>${t("余额", "Balance")}: ${result.balance}</p>`;
   if (!$("#reader").open) $("#reader").showModal();
+  const download = $("#download-notes");
+  if (download) download.onclick = async () => {
+    download.disabled = true;
+    const status = $("#download-status");
+    try {
+      const response = await fetch("/api/community/books/" + encodeURIComponent(id) + "/download", {method: "POST"});
+      if (!response.ok) throw new Error((await response.json()).detail);
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.title + ".txt";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const earned = Number(response.headers.get("X-Credits-Earned"));
+      status.textContent = earned
+        ? t(`下载成功，获得 ${earned} 积分。`, `Downloaded. You earned ${earned} credits.`)
+        : t("下载成功。", "Downloaded.");
+      await load();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      download.disabled = false;
+    }
+  };
   if ($("#unlock"))
     $("#unlock").onclick = async () => {
       if (
@@ -152,15 +178,18 @@ function sourceOptions() {
   const group = options.groups.find(
     (g) => g.group_id === form.elements.group_id.value,
   );
-  const notes = options.notes.filter((n) => n.subject === group?.course);
+  const notes = options.notes.filter((n) => !group || n.subject === group.course);
   const files = [...new Map(notes.map((n) => [n.file_id, n.file_name]))];
-  $("#source").innerHTML = files
+  const source = $("#source");
+  source.disabled = files.length === 0;
+  source.innerHTML = files
     .map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`)
-    .join("");
+    .join("") || `<option value="">${t("没有可选课件", "No PDFs with saved notes")}</option>`;
   noteOptions();
 }
 function noteOptions() {
   const notes = options.notes.filter((n) => n.file_id === $("#source").value);
+  form.querySelector("button.primary").disabled = !notes.length;
   $("#note-options").innerHTML = notes.length
     ? notes
         .map(
@@ -173,18 +202,18 @@ function noteOptions() {
 $("#publish-open").onclick = async () => {
   try {
     options = await api("/community/publish-options");
-    form.elements.group_id.innerHTML = options.groups
+    form.elements.group_id.innerHTML = `<option value="">${t("直接发布到社区", "Publish to community")}</option>` + options.groups
       .map(
         (g) =>
           `<option value="${esc(g.group_id)}">${esc(g.name)} · ${esc(g.course)}</option>`,
       )
       .join("");
     sourceOptions();
-    $("#publish-status").textContent = options.groups.length
+    $("#publish-status").textContent = options.notes.length
       ? ""
       : t(
-          "请先到个人资料创建或加入群组。",
-          "Create or join a group from your profile first.",
+          "请先登录工作台，在 PDF 上保存一条笔记。",
+          "Sign in to the workspace and save a note on a PDF first.",
         );
     $("#publisher").showModal();
   } catch (e) {

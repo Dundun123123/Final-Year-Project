@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
+  <title>Administration | Knowledge Island</title>
+  <link rel="stylesheet" href="/static/admin.css?v=groups">
+  <script defer src="/static/admin.js?v=groups"></script>
+</head>
+<body>
+  <header class="admin-header">
+    <a class="admin-brand" href="/main"><span aria-hidden="true">KI</span> Knowledge Island</a>
+    <nav class="admin-links" aria-label="Back to application">
+      <a href="/community">Community</a>
+      <a href="/profile">My profile</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Administration</h1>
+    <p id="admin-status" role="status">Loading dashboard…</p>
+    <a id="admin-login" class="admin-action" href="/login?next=admin" hidden>Sign in</a>
+    <div id="admin-dashboard" hidden>
+      <aside class="admin-sidebar">
+        <div class="admin-views" role="group" aria-label="Administration views">
+          <button type="button" data-view="publications" aria-controls="admin-publications" aria-pressed="true">Publications</button>
+          <button type="button" data-view="accounts" aria-controls="admin-accounts" aria-pressed="false">Accounts</button>
+          <button type="button" data-view="history" aria-controls="admin-history" aria-pressed="false">Activity history</button>
+        </div>
+      </aside>
+      <div class="admin-content">
+        <dl id="admin-metrics" aria-label="Site totals"></dl>
+        <section id="admin-publications" class="admin-section" data-admin-panel="publications">
+          <div class="section-heading">
+            <h2>Community publications</h2>
+            <span id="admin-book-count"></span>
+          </div>
+          <div class="admin-filters">
+            <label>Search publications <input id="admin-search" type="search" placeholder="Title, author or course"></label>
+            <label>Visibility <select id="admin-visibility"><option value="">All statuses</option><option value="visible">Visible</option><option value="hidden">Hidden</option><option value="withdrawn">Withdrawn</option></select></label>
+          </div>
+          <div class="table-wrap">
+            <table aria-label="Community publications">
+              <thead><tr><th scope="col">Publication</th><th scope="col">Author</th><th scope="col">Course</th><th scope="col">Pages</th><th scope="col">Visibility</th><th scope="col">Action</th></tr></thead>
+              <tbody id="admin-books"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="admin-accounts" class="admin-section" data-admin-panel="accounts" hidden>
+          <div class="section-heading"><h2>Local accounts</h2><span id="admin-account-count"></span></div>
+          <div class="admin-filters"><label>Search accounts <input id="admin-account-search" type="search" placeholder="Name or username"></label></div>
+          <div class="table-wrap">
+            <table aria-label="Local accounts">
+              <thead><tr><th scope="col">Display name</th><th scope="col">Username</th><th scope="col">Joined</th><th scope="col">Groups</th><th scope="col">Credits</th><th scope="col">Action</th></tr></thead>
+              <tbody id="admin-account-list"></tbody>
+            </table>
+          </div>
+        </section>
+        <section id="admin-history" class="admin-section" data-admin-panel="history" hidden>
+          <div class="section-heading"><h2>Activity history</h2></div>
+          <ul id="admin-actions"></ul>
+        </section>
+      </div>
+    </div>
+      <dialog id="admin-group-dialog" aria-labelledby="admin-group-title">
+      <header class="admin-dialog-header">
+        <h2 id="admin-group-title">Manage groups</h2>
+        <form method="dialog"><button type="submit">Close</button></form>
+      </header>
+      <p id="admin-group-status" role="status"></p>
+      <ul id="admin-current-groups"></ul>
+      <form id="admin-add-group" class="admin-add-group" hidden>
+        <label>Course group <select id="admin-group-choice" required></select></label>
+        <button type="submit">Add to group</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

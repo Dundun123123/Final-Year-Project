@@ -1,0 +1,28 @@
+:root {
+  color-scheme: only light;
+}
+
+a.link-button[href]:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #b9d4c3;
+  border-radius: 6px;
+  background: #fff;
+  color: #285b48;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.link-button[href]:is(:hover, [aria-current="page"], .current) {
+  background: #e6f4eb;
+  border-color: #81b597;
+}
+a.link-button[href]:focus-visible {
+  outline: 2px solid #347a56;
+  outline-offset: 3px;
+}

@@ -2,11 +2,13 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
+    <meta name="color-scheme" content="only light">
+    <link rel="stylesheet" href="/static/appearance.css?v=link-buttons">
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>笔记社区 · 知屿</title>
     <link rel="stylesheet" href="/static/island-playful.css" />
     <link rel="stylesheet" href="/static/community.css?v=1" />
-    <script defer src="/static/community.js?v=2"></script>
+    <script defer src="/static/community.js?v=publish-download"></script>
   </head>
   <body class="community-page">
     <header class="community-top">
@@ -14,9 +16,9 @@
         ><span>知</span> Knowledge Island</a
       >
       <nav>
-        <a href="/app" data-en="Workspace">学习工作台</a
-        ><a href="/courses" data-en="My courses">我的课程</a
-        ><a href="/profile" data-en="Profile">个人资料</a>
+        <a class="link-button" href="/app" data-en="Workspace">学习工作台</a
+        ><a class="link-button" href="/courses" data-en="My courses">我的课程</a
+        ><a class="link-button" href="/profile" data-en="Profile">个人资料</a>
       </nav>
       <button id="language">EN</button
       ><span class="credits" id="balance">◆ —</span>
@@ -31,7 +33,7 @@
             按学校与科目浏览公开笔记，前五页免费。
           </p>
         </div>
-        <a class="primary" href="/app" data-en="Open workspace"
+        <a class="primary link-button" href="/app" data-en="Open workspace"
           >进入学习工作台</a
         >
       </section>
@@ -40,7 +42,7 @@
         <div>
           <button id="publish-open" class="primary" data-en="Publish my notes">
             发布我的笔记</button
-          ><a href="/profile" data-en="Groups & credits">群组与积分</a>
+          ><a class="link-button" href="/profile" data-en="Groups & credits">群组与积分</a>
         </div>
       </section>
       <div class="filters">
@@ -75,8 +77,8 @@
           ><span data-en="Title">笔记标题</span
           ><input name="title" maxlength="120" required /></label
         ><label
-          ><span data-en="Course group">课程群组</span
-          ><select name="group_id" required></select></label
+          ><span data-en="Course group (optional)">课程群组（可选）</span
+          ><select name="group_id"></select></label
         ><label
           ><span data-en="Source PDF">选择课件</span
           ><select id="source" required></select

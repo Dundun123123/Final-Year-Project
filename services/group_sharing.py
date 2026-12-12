@@ -15,6 +15,7 @@ from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFil
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from services.admin import is_site_admin
 from services.credits import (
     credit_balance,
     credit_details,
@@ -205,6 +206,7 @@ def create_group_router(
                 **dict(identity),
                 "groups": [dict(group) for group in memberships],
                 "credits": credit_details(c, user_id),
+                "site_admin": is_site_admin(c, user_id),
                 "notes_saved": notes_saved,
                 "recent_shared_notes": [dict(note) for note in shared],
             }

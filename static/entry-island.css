@@ -1,5 +1,5 @@
 /* Public pages share the learning desk's paper, leaf and blue palette. */
-body.entry.product-page, body.entry.login-page { color-scheme:light; color:var(--island-ink); background:var(--island-canvas); font-family:"Trebuchet MS","Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
+body.entry.product-page, body.entry.login-page { color-scheme: only light; color:var(--island-ink); background:var(--island-canvas); font-family:"Trebuchet MS","Microsoft YaHei","PingFang SC",system-ui,sans-serif; }
 body.entry.product-page { background-image:linear-gradient(#dcece160 1px,transparent 1px),linear-gradient(90deg,#dcece160 1px,transparent 1px); background-size:26px 26px; }
 .product-nav,.entry-nav { background:#fff; border-color:var(--island-line); }
 .product-brand,.entry-brand { color:var(--island-ink); }

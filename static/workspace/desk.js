@@ -11,7 +11,16 @@ document
   );
 async function renderWorkspaceFiles() {
   const list = document.querySelector(".rightcol");
-  list.innerHTML = `<section class="workspace-notes" id="workspaceNotes" aria-label="我的课件笔记"><header><div><h3>我的课件笔记</h3><p>当前页笔记 · 编辑 · 删除</p></div><span id="workspaceNoteCount">0</span></header><div id="workspaceNotesList" class="workspace-notes-list"><p class="workspace-notes-empty">选择课件后查看笔记</p></div><p class="workspace-notes-help">点击“标注与语音笔记”，在 PDF 正文上划选文字即可添加。</p></section><div class="pdf-overview"><h3>已导入的 PDF</h3><p>${files.length} 份课件 · 点击切换阅读</p>${files.length ? files.map((f) => `<button class="overview-file ${f.file_id === workspaceFileId ? "active" : ""}" onclick="loadWorkspacePdf('${f.file_id}')"><b>▧　${escapeHtml(f.file_name)}</b><span>${escapeHtml(f.subject)}</span><small>${f.chunk_count} 个知识片段</small></button>`).join("") : '<div class="overview-empty">暂未导入课件<br><br>点击右上角上传 PDF</div>'}</div>`;
+  const markup = `<section class="workspace-notes" id="workspaceNotes" aria-label="我的课件笔记"><header><div><h3>我的课件笔记</h3><p>当前页笔记 · 编辑 · 删除</p></div><span id="workspaceNoteCount">0</span></header><div id="workspaceNotesList" class="workspace-notes-list"><p class="workspace-notes-empty">选择课件后查看笔记</p></div><p class="workspace-notes-help">点击“标注与语音笔记”，在 PDF 正文上划选文字即可添加。</p></section><div class="pdf-overview"><h3>已导入的 PDF</h3><p>${files.length} 份课件 · 点击切换阅读</p>${files.length ? files.map((f) => `<button class="overview-file ${f.file_id === workspaceFileId ? "active" : ""}" onclick="loadWorkspacePdf('${f.file_id}')"><b>▧　${escapeHtml(f.file_name)}</b><span>${escapeHtml(f.subject)}</span><small>${f.chunk_count} 个知识片段</small></button>`).join("") : '<div class="overview-empty">暂未导入课件<br><br>点击右上角上传 PDF</div>'}</div>`;
+  const overview = document.querySelector("#workspace .pdf-overview");
+  if (overview) {
+    const template = document.createElement("template");
+    template.innerHTML = markup;
+    overview.replaceChildren(...template.content.querySelector(".pdf-overview").childNodes);
+  } else {
+    list.innerHTML = markup;
+  }
+  window.mountWorkspacePanels?.();
   if (files.length && !workspaceFileId) loadWorkspacePdf(files[0].file_id);
 }
 let workspaceLoadVersion = 0;
@@ -60,6 +69,7 @@ async function openCitation(fileId, page) {
   }
   const opened = await loadWorkspacePdf(fileId, page);
   if (opened || workspaceFileId === fileId) {
+    window.expandWorkspaceReader?.();
     document
       .querySelector(".workspace-pdf")
       .scrollIntoView({ behavior: "smooth", block: "start" });

@@ -2,12 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="color-scheme" content="only light">
+    <link rel="stylesheet" href="/static/appearance.css?v=link-buttons">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Profile | Knowledge Island</title>
     <link rel="stylesheet" href="/static/profile.css?v=account" />
     <link rel="stylesheet" href="/static/island-playful.css?v=2" />
     <link rel="stylesheet" href="/static/profile-duo.css?v=3" />
-    <script src="/static/profile.js?v=community-1" defer></script>
+    <script src="/static/profile.js?v=credit-admin" defer></script>
     <script src="/static/profile-i18n.js?v=community-1" defer></script>
   </head>
   <body class="island-profile">
@@ -24,7 +26,7 @@
             data-lang-toggle
           >
             EN</button
-          ><a href="/app">返回工作台 ↗</a>
+          ><a class="link-button" href="/app">返回工作台 ↗</a>
         </div>
       </div>
       <p id="profile-status" role="status">Loading profile…</p>
@@ -32,7 +34,7 @@
       <section id="profile-sign-in" hidden>
         <h2>Sign in to view your profile</h2>
         <p>Your profile contains your account, credits, and course groups.</p>
-        <a href="/login?next=profile">Sign in</a>
+        <a class="link-button" href="/login?next=profile">Sign in</a>
       </section>
 
       <div id="profile-content" hidden>
@@ -142,6 +144,7 @@
                   <div class="profile-help" id="credit-help" hidden>
                     <p id="credit-upload-rule"></p>
                     <p id="credit-like-rule"></p>
+              <p id="credit-download-rule"></p>
                   </div>
                 </div>
               </div>
@@ -172,11 +175,11 @@
                   >群组与积分管理</a
                 >
                 <div class="profile-note-links">
-                  <a href="/community?publish=1"
+                  <a class="link-button" href="/community?publish=1"
                     >✎ <span>发布我的笔记</span><b>›</b></a
-                  ><a href="/community?filter=mine"
+                  ><a class="link-button" href="/community?filter=mine"
                     >▤ <span>我的公开笔记</span><b>›</b></a
-                  ><a href="/community?filter=accessible"
+                  ><a class="link-button" href="/community?filter=accessible"
                     >◇ <span>可阅读笔记</span><b>›</b></a
                   >
                 </div>
@@ -194,7 +197,7 @@
               You haven’t shared any notes in your current groups.
             </p>
             <ul class="profile-list" id="profile-shares"></ul>
-            <a href="/app">Go to learning workspace</a>
+            <a class="link-button" href="/app">Go to learning workspace</a>
           </div>
         </section>
 
@@ -204,7 +207,8 @@
             <p class="profile-label">
               Your profile is private to your account.
             </p>
-            <button type="button" id="profile-sign-out">Sign out</button>
+            <a class="link-button" href="/admin" id="profile-admin-link" hidden>Administration</a>
+          <button type="button" id="profile-sign-out">Sign out</button>
             <p id="profile-account-status" role="alert"></p>
           </div>
         </section>

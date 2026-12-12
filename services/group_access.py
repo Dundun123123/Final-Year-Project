@@ -69,6 +69,18 @@ CREATE TABLE IF NOT EXISTS credit_shared_pages (
     user_id TEXT NOT NULL, file_id TEXT NOT NULL, page INTEGER NOT NULL,
     PRIMARY KEY (user_id, file_id, page)
 );
+CREATE TABLE IF NOT EXISTS credit_downloads (
+    user_id TEXT NOT NULL, book_id TEXT NOT NULL, page_count INTEGER NOT NULL,
+    PRIMARY KEY (user_id, book_id)
+);
+CREATE TABLE IF NOT EXISTS admin_membership_actions (
+    action_id INTEGER PRIMARY KEY, admin_id TEXT NOT NULL, user_id TEXT NOT NULL,
+    group_id TEXT NOT NULL, action TEXT NOT NULL, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS admin_actions (
+    action_id INTEGER PRIMARY KEY, admin_id TEXT NOT NULL, book_id TEXT NOT NULL,
+    action TEXT NOT NULL, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS credit_likes (
     owner_id TEXT NOT NULL, item_type TEXT NOT NULL, item_id TEXT NOT NULL, liker_id TEXT NOT NULL,
     PRIMARY KEY (owner_id, item_type, item_id, liker_id)

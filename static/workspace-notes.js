@@ -20,7 +20,7 @@ async function refreshWorkspaceNotes() {
   } catch (error) {
     if (version !== workspaceNotesVersion || fileId !== workspaceFileId) return;
     document.querySelector("#workspaceNoteCount").textContent = "—";
-    list.innerHTML = `<p class="workspace-notes-empty">请先<a href="/login?next=app">登录</a>，再查看和管理自己的笔记。</p>`;
+    list.innerHTML = `<p class="workspace-notes-empty">请先<a class="link-button" href="/login?next=app">登录</a>，再查看和管理自己的笔记。</p>`;
   }
 }
 

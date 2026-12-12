@@ -3,7 +3,7 @@
 }
 html {
   background: #f6fbf8;
-  color-scheme: light;
+  color-scheme: only light;
 }
 body.community-page {
   margin: 0;

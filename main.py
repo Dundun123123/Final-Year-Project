@@ -24,6 +24,7 @@ from prompts.screenshot_prompts import (
     DEFAULT_SCREENSHOT_QUESTION,
     SCREENSHOT_SYSTEM_PROMPT,
 )
+from services.admin import create_admin_router
 from services.auth import create_auth_router
 from services.classroom_notes import create_classroom_router
 from services.community import SCHEMA as COMMUNITY_SCHEMA
@@ -196,6 +197,7 @@ class TranslateIn(BaseModel):
 app.include_router(create_web_router(ROOT / "static"))
 
 app.include_router(create_community_router(db))
+app.include_router(create_admin_router(db))
 
 
 def current_model_name() -> str:

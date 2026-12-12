@@ -27,6 +27,7 @@ def create_web_router(static: Path) -> APIRouter:
         "/groups": "groups.html",
         "/app": "index.html",
         "/community": "community.html",
+        "/admin": "admin.html",
     }
     for route, filename in pages.items():
         router.add_api_route(

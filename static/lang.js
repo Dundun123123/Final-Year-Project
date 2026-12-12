@@ -10,6 +10,7 @@
     "选择课程范围，回答将引用课件中的相关页码。":
       "Choose a course scope. Answers will cite relevant pages.",
     笔记社区: "Note community",
+    管理端: "Administration",
     知屿: "Knowledge Island",
     产品理念: "Product",
     学习方式: "How it works",

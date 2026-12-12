@@ -2,6 +2,8 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="only light">
+    <link rel="stylesheet" href="/static/appearance.css?v=link-buttons">
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>知屿 · 课程学习知识库</title>
     <link rel="stylesheet" href="/static/entry.css" />
@@ -17,13 +19,14 @@
         ><span><b>知屿</b><small>KNOWLEDGE ISLAND</small></span></a
       >
       <nav aria-label="产品导航">
-        <a class="current" href="#product">产品理念</a
-        ><a href="#workflow">学习方式</a><a href="#archive">知识沉淀</a>
+        <a class="current link-button" href="#product">产品理念</a
+        ><a class="link-button" href="#workflow">学习方式</a><a class="link-button" href="#archive">知识沉淀</a>
       </nav>
       <div class="product-nav-actions">
         <button class="language-toggle" data-lang-toggle type="button">
           EN</button
-        ><a class="nav-login" href="/login">进入我的工作台</a>
+        ><a class="link-button" href="/admin">管理端</a>
+        <a class="nav-login" href="/login">进入我的工作台</a>
       </div>
     </header>
     <main id="product" class="product-hero">
@@ -58,7 +61,7 @@
         </p>
         <div class="statement-actions">
           <a class="product-cta" href="/login">开始使用</a
-          ><a class="quiet-link" href="#workflow">了解功能</a>
+          ><a class="quiet-link link-button" href="#workflow">了解功能</a>
         </div>
       </section>
     </main>
@@ -83,8 +86,8 @@
       </div>
     </section>
     <footer class="product-footer">
-      <span>知屿 · 课程学习知识库平台</span><a href="/login">进入工作台</a>
+      <span>知屿 · 课程学习知识库平台</span><a class="link-button" href="/login">进入工作台</a>
     </footer>
-    <script src="/static/lang.js?v=refactor-1"></script>
+    <script src="/static/lang.js?v=admin"></script>
   </body>
 </html>
